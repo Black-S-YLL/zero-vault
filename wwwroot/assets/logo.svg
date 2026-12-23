@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="zv-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#182742"/>
+      <stop offset="0.55" stop-color="#0B1222"/>
+      <stop offset="1" stop-color="#070B15"/>
+    </linearGradient>
+    <linearGradient id="zv-ring" x1="11" y1="10" x2="54" y2="55" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#67E8F9"/>
+      <stop offset="0.5" stop-color="#22D3EE"/>
+      <stop offset="1" stop-color="#A78BFA"/>
+    </linearGradient>
+    <linearGradient id="zv-core" x1="23" y1="18" x2="42" y2="46" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A5F3FC"/>
+      <stop offset="0.5" stop-color="#67E8F9"/>
+      <stop offset="1" stop-color="#C4B5FD"/>
+    </linearGradient>
+    <radialGradient id="zv-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(32 31) rotate(90) scale(24)">
+      <stop stop-color="#22D3EE" stop-opacity="0.38"/>
+      <stop offset="0.6" stop-color="#8B5CF6" stop-opacity="0.15"/>
+      <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#zv-bg)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="17.25" stroke="url(#zv-ring)" stroke-opacity="0.36" stroke-width="1.5"/>
+  <circle cx="32" cy="32" r="24" fill="url(#zv-glow)"/>
+  <circle cx="32" cy="32" r="15.5" stroke="url(#zv-ring)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="76 22" transform="rotate(-42 32 32)"/>
+  <ellipse cx="32" cy="32" rx="25" ry="9.5" transform="rotate(-28 32 32)" stroke="#A78BFA" stroke-opacity="0.68" stroke-width="1.4"/>
+  <path d="M32 17.8l10.6 4.1v8.4c0 6.3-4.1 11.5-10.6 14.3-6.5-2.8-10.6-8-10.6-14.3v-8.4L32 17.8z" fill="#08111F" fill-opacity="0.74" stroke="url(#zv-core)" stroke-width="1.5" stroke-linejoin="round"/>
+  <circle cx="32" cy="29.8" r="2.8" fill="url(#zv-core)"/>
+  <path d="M30.5 32l-1.2 5.2h5.4l-1.2-5.2" fill="url(#zv-core)" stroke="url(#zv-core)" stroke-width="0.8" stroke-linejoin="round"/>
+  <circle cx="53.2" cy="21.8" r="4.2" fill="#67E8F9" opacity="0.22"/>
+  <circle cx="53.2" cy="21.8" r="1.9" fill="#A5F3FC"/>
+  <circle cx="11.8" cy="43.2" r="3.2" fill="#A78BFA" opacity="0.22"/>
+  <circle cx="11.8" cy="43.2" r="1.35" fill="#C4B5FD"/>
+</svg>

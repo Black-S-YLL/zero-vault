@@ -1,0 +1,17 @@
+# Build output
+/build/
+/release/
+/packages/
+
+# Test dependencies and artifacts
+/node_modules/
+/package-lock.json
+/tests/.artifacts/
+/tests/ui/tmp/
+/tests/ui/stub/bin/
+
+# Local noise
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

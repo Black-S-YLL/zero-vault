@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>ZERO VAULT · 零号密钥库</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="bridge.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- Local icon sprite. All icons are original geometry drawn for ZERO VAULT. -->
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-shield" viewBox="0 0 24 24">
+      <path d="M12 3l7 3v5.5c0 4.6-2.9 8-7 9.8-4.1-1.8-7-5.2-7-9.8V6l7-3z"/>
+      <path d="M9 12l2.1 2.1L15.2 10"/>
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24">
+      <rect x="4.5" y="10.5" width="15" height="9.5" rx="2.5"/>
+      <path d="M8 10.5V8a4 4 0 018 0v2.5"/>
+      <path d="M12 14.5v2"/>
+    </symbol>
+    <symbol id="i-key" viewBox="0 0 24 24">
+      <circle cx="8" cy="15" r="3.2"/>
+      <path d="M10.4 12.7L19 4M14.8 8.2l2.4 2.4M17.2 5.8l2.3 2.3"/>
+    </symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24">
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24">
+      <path d="M3 3l18 18"/>
+      <path d="M10.6 5.6A9.7 9.7 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 01-3.2 4.1M6.2 7.8A17 17 0 002.5 12S6 18.5 12 18.5c1.2 0 2.3-.3 3.4-.7"/>
+      <path d="M9.9 9.9a3 3 0 004.2 4.2"/>
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24">
+      <rect x="8" y="8" width="12" height="12" rx="2.5"/>
+      <path d="M16 8V6.5A2.5 2.5 0 0013.5 4h-7A2.5 2.5 0 004 6.5v7A2.5 2.5 0 006.5 16H8"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="M5 12.5l4.5 4.5L19 7"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="10.8" cy="10.8" r="6.8"/>
+      <path d="M16 16l4.5 4.5"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14"/>
+    </symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24">
+      <path d="M4 20h4l10.5-10.5a2.2 2.2 0 000-3.1l-.9-.9a2.2 2.2 0 00-3.1 0L4 16v4z"/>
+      <path d="M13.5 6.5l4 4"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+      <path d="M4 7h16M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7M10 11v4.5M14 11v4.5"/>
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="3.2"/>
+      <path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6v.2h-4V21a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 00.3-1.9A1.7 1.7 0 003 14H2.8v-4H3a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 001.9.3A1.7 1.7 0 0010 3V2.8h4V3a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 00-.3 1.9 1.7 1.7 0 001.6 1h.2v4H21a1.7 1.7 0 00-1.6 1z"/>
+    </symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24">
+      <path d="M20 11a8 8 0 00-14.5-4M4 5v4h4M4 13a8 8 0 0014.5 4M20 19v-4h-4"/>
+    </symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24">
+      <path d="M3 8a2 2 0 012-2h4l2 2.2h8a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/>
+    </symbol>
+    <symbol id="i-minimize" viewBox="0 0 24 24">
+      <path d="M6 12h12"/>
+    </symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24">
+      <rect x="6" y="6" width="12" height="12" rx="1.2"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path d="M6 6l12 12M18 6L6 18"/>
+    </symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24">
+      <path d="M9 5l7 7-7 7"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.5"/>
+      <path d="M12 7.5V12l3 2"/>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24">
+      <path d="M12 3.6l9.4 16.3H2.6L12 3.6z"/>
+      <path d="M12 9.5v4.2"/>
+      <circle cx="12" cy="16.8" r="0.8" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-info" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 11v5"/>
+      <circle cx="12" cy="7.8" r="0.9" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24">
+      <path d="M12 2.8l2.3 6.9 6.9 2.3-6.9 2.3L12 21.2l-2.3-6.9L2.8 12l6.9-2.3L12 2.8z"/>
+    </symbol>
+    <symbol id="i-user" viewBox="0 0 24 24">
+      <circle cx="12" cy="8" r="4"/>
+      <path d="M4.5 20c.8-3.6 3.7-5.6 7.5-5.6s6.7 2 7.5 5.6"/>
+    </symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24">
+      <rect x="4.5" y="8" width="15" height="11" rx="3"/>
+      <path d="M12 4.5V8M8.5 13h.01M15.5 13h.01M9 19v1.5M15 19v1.5"/>
+    </symbol>
+    <symbol id="i-wand" viewBox="0 0 24 24">
+      <path d="M4.5 19.5L15 9M15.5 3.8l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1 1-2.4zM19.2 13.6l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7.7-1.6z"/>
+    </symbol>
+    <symbol id="i-database" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="5.5" rx="7.5" ry="3"/>
+      <path d="M4.5 5.5v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6M4.5 11.5v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/>
+    </symbol>
+    <symbol id="i-file" viewBox="0 0 24 24">
+      <path d="M7 3.5h7l4 4V20.5H7V3.5z"/>
+      <path d="M14 3.5v4h4M9.5 12h6M9.5 15.5h6"/>
+    </symbol>
+    <symbol id="i-history" viewBox="0 0 24 24">
+      <path d="M4 9a8 8 0 111.5 7.5M4 4v5h5"/>
+      <path d="M12 8.5V12l2.5 1.5"/>
+    </symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24">
+      <path d="M4 12h15M13 6l6 6-6 6"/>
+    </symbol>
+    <symbol id="i-link" viewBox="0 0 24 24">
+      <path d="M10 14a4 4 0 005.7 0l3.2-3.2a4 4 0 00-5.7-5.7L11.8 6.5"/>
+      <path d="M14 10a4 4 0 00-5.7 0l-3.2 3.2a4 4 0 005.7 5.7l1.4-1.4"/>
+    </symbol>
+    <symbol id="i-note" viewBox="0 0 24 24">
+      <rect x="4.5" y="4" width="15" height="16" rx="2.5"/>
+      <path d="M8.2 9h7.6M8.2 12.5h7.6M8.2 16h4.6"/>
+    </symbol>
+    <symbol id="i-offline" viewBox="0 0 24 24">
+      <path d="M3 3l18 18"/>
+      <path d="M8.5 15.2a5 5 0 017 0M5.3 12a10 10 0 013-2M18.7 12a10 10 0 00-2.8-1.8M2.4 8.5a15 15 0 014-2.3M19.7 8.8a15 15 0 00-5.6-2.7"/>
+      <circle cx="12" cy="19" r="0.9" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-dot" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>
+    </symbol>
+  </svg>
+
+  <div class="atmosphere" aria-hidden="true">
+    <div class="atmosphere-grid"></div>
+    <div class="atmosphere-glow atmosphere-glow-a"></div>
+    <div class="atmosphere-glow atmosphere-glow-b"></div>
+    <div class="atmosphere-glow atmosphere-glow-c"></div>
+    <div class="atmosphere-noise"></div>
+    <div class="atmosphere-vignette"></div>
+  </div>
+
+  <header class="titlebar" id="titlebar">
+    <div class="titlebar-brand">
+      <img class="titlebar-logo" src="assets/logo.svg" alt="" width="24" height="24" draggable="false">
+      <span class="titlebar-wordmark">ZERO VAULT</span>
+      <span class="titlebar-divider" aria-hidden="true"></span>
+      <span class="titlebar-cn">零号密钥库</span>
+    </div>
+    <div class="titlebar-status" id="titlebar-status" data-tone="idle">
+      <span class="status-orbit" aria-hidden="true"></span>
+      <span id="titlebar-status-text">本地离线</span>
+    </div>
+    <div class="window-controls">
+      <button type="button" class="window-btn" data-window-action="minimize" data-testid="window-min" aria-label="最小化窗口" title="最小化">
+        <svg class="icon" aria-hidden="true"><use href="#i-minimize"></use></svg>
+      </button>
+      <button type="button" class="window-btn" data-window-action="toggleMaximize" data-testid="window-max" aria-label="最大化或还原窗口" title="最大化 / 还原">
+        <svg class="icon" aria-hidden="true"><use href="#i-maximize"></use></svg>
+      </button>
+      <button type="button" class="window-btn window-btn-close" data-window-action="close" data-testid="window-close" aria-label="关闭窗口" title="关闭">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="app" class="app">
+    <section id="boot-screen" class="boot-screen" role="status" aria-live="polite">
+      <div class="boot-mark">
+        <img src="assets/logo.svg" alt="" width="52" height="52">
+        <span class="boot-ring" aria-hidden="true"></span>
+      </div>
+      <p class="boot-title">ZERO VAULT</p>
+      <p class="boot-text" id="boot-text">正在准备安全空间…</p>
+    </section>
+
+    <section id="auth-view" class="auth-view" aria-label="身份验证" hidden>
+      <div class="auth-hero">
+        <div class="hero-copy">
+          <div class="hero-eyebrow">
+            <span class="hero-eyebrow-line" aria-hidden="true"></span>
+            <span>LOCAL-FIRST · ZERO-KNOWLEDGE</span>
+          </div>
+          <h1>你的秘密，<br><span class="title-gradient">只属于这台机器。</span></h1>
+          <p class="hero-lead">一台离线运行的私人密钥库。给零号与自己的两份加密空间，各自拥有一把独立的恢复钥匙。</p>
+          <div class="hero-badges" aria-label="安全特性">
+            <span class="tech-badge"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-offline"></use></svg>LOCAL ONLY</span>
+            <span class="tech-badge">Argon2id</span>
+            <span class="tech-badge">XChaCha20-Poly1305</span>
+          </div>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-art-aura"></div>
+          <svg class="hero-orbit" viewBox="0 0 640 280" xmlns="http://www.w3.org/2000/svg" focusable="false">
+            <defs>
+              <radialGradient id="ha-aurora" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(320 146) rotate(90) scale(105 290)">
+                <stop stop-color="#22D3EE" stop-opacity="0.25"/>
+                <stop offset="0.5" stop-color="#7C3AED" stop-opacity="0.13"/>
+                <stop offset="1" stop-color="#7C3AED" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="ha-ring-cyan" x1="64" y1="90" x2="566" y2="210" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#67E8F9" stop-opacity="0"/>
+                <stop offset="0.22" stop-color="#67E8F9" stop-opacity="0.9"/>
+                <stop offset="0.58" stop-color="#22D3EE" stop-opacity="0.55"/>
+                <stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="ha-ring-violet" x1="70" y1="210" x2="580" y2="75" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#8B5CF6" stop-opacity="0"/>
+                <stop offset="0.3" stop-color="#A78BFA" stop-opacity="0.82"/>
+                <stop offset="0.68" stop-color="#8B5CF6" stop-opacity="0.55"/>
+                <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="ha-arc" x1="278" y1="108" x2="365" y2="188" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#A5F3FC"/>
+                <stop offset="0.5" stop-color="#67E8F9"/>
+                <stop offset="1" stop-color="#C4B5FD"/>
+              </linearGradient>
+              <linearGradient id="ha-core" x1="320" y1="86" x2="320" y2="208" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#1B3554" stop-opacity="0.94"/>
+                <stop offset="0.55" stop-color="#0D1A30" stop-opacity="0.96"/>
+                <stop offset="1" stop-color="#080E1B" stop-opacity="0.98"/>
+              </linearGradient>
+              <linearGradient id="ha-orbit-arc" x1="96" y1="86" x2="548" y2="192" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#67E8F9"/>
+                <stop offset="0.5" stop-color="#A5B4FC"/>
+                <stop offset="1" stop-color="#C4B5FD"/>
+              </linearGradient>
+              <radialGradient id="ha-core-halo" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(320 146) rotate(90) scale(92)">
+                <stop stop-color="#22D3EE" stop-opacity="0.38"/>
+                <stop offset="0.45" stop-color="#6D8BF7" stop-opacity="0.18"/>
+                <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+              </radialGradient>
+              <filter id="ha-blur" x="20" y="20" width="600" height="240" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+                <feGaussianBlur stdDeviation="12"/>
+              </filter>
+              <filter id="ha-soft" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+                <feGaussianBlur stdDeviation="4" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+
+            <ellipse cx="320" cy="148" rx="284" ry="104" fill="url(#ha-aurora)" filter="url(#ha-blur)"/>
+
+            <!-- deep-space reference ticks -->
+            <g stroke="#9FB3D1" stroke-opacity="0.24" stroke-width="1">
+              <path d="M40 146h18M582 146h18M320 20v10M320 250v10"/>
+              <path d="M76 64l7 5M564 212l-7-5M88 222l7-5M558 64l-7 5" stroke-opacity="0.18"/>
+            </g>
+            <g fill="#A5F3FC">
+              <circle cx="98" cy="54" r="1.2" opacity="0.6"/>
+              <circle cx="574" cy="112" r="1.1" opacity="0.5"/>
+              <circle cx="468" cy="42" r="1.4" opacity="0.42"/>
+              <circle cx="166" cy="248" r="1.1" opacity="0.45"/>
+              <circle cx="600" cy="210" r="1" opacity="0.35"/>
+              <circle cx="49" cy="170" r="1" opacity="0.4"/>
+            </g>
+
+            <!-- orbital rings -->
+            <g class="orbit-ring orbit-ring-dash">
+              <ellipse cx="320" cy="148" rx="292" ry="94" transform="rotate(-8 320 148)" fill="none" stroke="#B8C7E4" stroke-opacity="0.24" stroke-width="1.2" stroke-dasharray="1.5 10"/>
+            </g>
+            <g class="orbit-ring orbit-ring-a">
+              <ellipse cx="320" cy="148" rx="236" ry="67" transform="rotate(-14 320 148)" fill="none" stroke="url(#ha-ring-cyan)" stroke-width="1.6"/>
+            </g>
+            <path d="M86 109C136 70 239 59 333 66" fill="none" stroke="url(#ha-orbit-arc)" stroke-width="2.2" stroke-linecap="round" opacity="0.92"/>
+            <path d="M324 224C414 238 513 222 558 190" fill="none" stroke="url(#ha-ring-violet)" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+
+            <g class="orbit-ring orbit-ring-b">
+              <ellipse cx="320" cy="148" rx="268" ry="82" transform="rotate(14 320 148)" fill="none" stroke="url(#ha-ring-violet)" stroke-width="1.4" stroke-dasharray="3 8"/>
+            </g>
+            <ellipse cx="320" cy="148" rx="316" ry="116" transform="rotate(-3 320 148)" fill="none" stroke="#A9B9D6" stroke-opacity="0.1" stroke-width="1"/>
+
+            <!-- outer satellites -->
+            <g filter="url(#ha-soft)">
+              <circle cx="108" cy="105" r="10" fill="#67E8F9" opacity="0.16"/>
+              <circle cx="108" cy="105" r="4.4" fill="#A5F3FC"/>
+              <circle cx="108" cy="105" r="1.8" fill="#FFFFFF"/>
+              <circle cx="546" cy="184" r="9" fill="#A78BFA" opacity="0.18"/>
+              <circle cx="546" cy="184" r="4" fill="#C4B5FD"/>
+              <circle cx="546" cy="184" r="1.6" fill="#FFFFFF"/>
+            </g>
+            <circle cx="473" cy="82" r="2.5" fill="#67E8F9" opacity="0.9"/>
+            <circle cx="473" cy="82" r="7" fill="#67E8F9" opacity="0.12"/>
+            <circle cx="167" cy="211" r="2.4" fill="#C4B5FD" opacity="0.9"/>
+            <circle cx="167" cy="211" r="7" fill="#A78BFA" opacity="0.12"/>
+            <path d="M558 88h10M563 83v10M78 207h8M82 203v8" stroke="#A5F3FC" stroke-opacity="0.5" stroke-width="1.3" stroke-linecap="round"/>
+
+            <!-- vault core -->
+            <circle cx="320" cy="146" r="92" fill="url(#ha-core-halo)"/>
+            <g class="orbit-ring orbit-ring-ticks">
+              <circle cx="320" cy="146" r="80" fill="none" stroke="#9DD9F2" stroke-opacity="0.48" stroke-width="4" stroke-dasharray="1 19.9"/>
+            </g>
+            <circle cx="320" cy="146" r="68" fill="none" stroke="#B6C9E7" stroke-opacity="0.18" stroke-width="1"/>
+            <circle cx="320" cy="146" r="59" fill="url(#ha-core)" stroke="url(#ha-arc)" stroke-width="1.7"/>
+            <circle cx="320" cy="146" r="53" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1"/>
+            <path d="M277 133a48 48 0 0117-30" fill="none" stroke="#A5F3FC" stroke-opacity="0.5" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="320" cy="146" r="72" fill="none" stroke="#67E8F9" stroke-opacity="0.22" stroke-width="1" class="orbit-ring orbit-ring-pulse"/>
+
+            <g>
+              <path d="M320 110l26 10v22c0 18-10 32-26 41-16-9-26-23-26-41v-22l26-10z" fill="#08111F" fill-opacity="0.72" stroke="url(#ha-arc)" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M320 110l26 10v22c0 18-10 32-26 41V110z" fill="#A5F3FC" fill-opacity="0.05"/>
+              <circle cx="320" cy="142" r="5.4" fill="#D9F8FF"/>
+              <path d="M317.2 145l-2 11h9.6l-2-11z" fill="#D9F8FF"/>
+              <circle cx="320" cy="142" r="10" fill="none" stroke="#67E8F9" stroke-opacity="0.3" stroke-width="1"/>
+            </g>
+            <circle cx="380" cy="146" r="3" fill="#67E8F9"/>
+            <circle cx="260" cy="146" r="2.2" fill="#C4B5FD"/>
+            <path d="M371 85l8-4-4 8" fill="#A5F3FC" opacity="0.7"/>
+          </svg>
+
+          <div class="hero-float hero-float-a">
+            <span class="float-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></span>
+            <span class="float-copy"><strong>双钥匙 · 独立加密</strong><small>ZERO <i>+</i> SELF · 各自独立恢复码</small></span>
+          </div>
+          <div class="hero-float hero-float-b">
+            <span class="float-icon float-icon-violet"><svg class="icon" aria-hidden="true"><use href="#i-database"></use></svg></span>
+            <span class="float-copy"><strong>分区加密备份</strong><small>LOCAL · 两区独立快照</small></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-panel-wrap">
+        <div id="auth-card" class="auth-card"></div>
+        <p class="auth-meta">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>
+          <span>主密码不落盘 · 恢复码仅显示一次 · 没有云端</span>
+        </p>
+      </div>
+    </section>
+
+    <section id="recovery-view" class="recovery-view" data-testid="recovery-kit" aria-label="一次性恢复码保管" hidden></section>
+
+    <section id="main-view" class="workspace" data-category="zero" aria-label="密钥库工作区" hidden>
+      <aside class="sidebar panel-glass" aria-label="分类与快捷操作">
+        <div class="sidebar-head">
+          <div>
+            <p class="overline">ENCRYPTED SPACES</p>
+            <h2>密钥空间</h2>
+          </div>
+          <span class="local-chip" title="数据仅保存在这台设备上">
+            <span class="local-chip-dot" aria-hidden="true"></span>
+            LOCAL
+          </span>
+        </div>
+
+        <nav class="category-stack" aria-label="凭据分类">
+          <button type="button" class="category-card category-zero is-active" id="category-zero" data-action="select-category" data-category="zero" data-testid="category-zero" aria-pressed="true">
+            <span class="category-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg></span>
+            <span class="category-copy">
+              <span class="category-top"><span class="category-name">给零号用</span><span class="category-code">ZERO</span></span>
+              <span class="category-desc">愿意交给零号的凭据</span>
+            </span>
+            <span class="category-count" id="count-zero">0</span>
+            <span class="category-indicator" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="category-card category-self" id="category-self" data-action="select-category" data-category="self" data-testid="category-self" aria-pressed="false">
+            <span class="category-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg></span>
+            <span class="category-copy">
+              <span class="category-top"><span class="category-name">我自己用</span><span class="category-code">SELF</span></span>
+              <span class="category-desc">只留给自己的私人保管箱</span>
+            </span>
+            <span class="category-count" id="count-self">0</span>
+            <span class="category-indicator" aria-hidden="true"></span>
+          </button>
+        </nav>
+
+        <div class="sidebar-divider" aria-hidden="true"></div>
+
+        <section class="backup-card" aria-label="自动备份状态">
+          <div class="backup-card-head">
+            <div class="backup-status-line">
+              <span class="backup-pulse" aria-hidden="true"></span>
+              <span id="backup-card-title">自动备份已开启</span>
+            </div>
+            <span class="backup-card-glyph" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-database"></use></svg></span>
+          </div>
+          <dl class="backup-mini-stats">
+            <div>
+              <dt>最近备份</dt>
+              <dd id="sidebar-last-backup">—</dd>
+            </div>
+            <div>
+              <dt>已保存</dt>
+              <dd id="sidebar-backup-count">0 份</dd>
+            </div>
+          </dl>
+          <button type="button" class="backup-manage" data-action="open-settings" data-focus="backups" aria-label="管理备份">
+            <span>备份管理</span>
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+          </button>
+        </section>
+
+        <div class="sidebar-spacer"></div>
+
+        <div class="sidebar-actions">
+          <button type="button" class="side-action" data-action="open-settings" data-testid="settings-open">
+            <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
+            <span>设置</span>
+          </button>
+          <button type="button" class="side-action side-action-lock" data-action="lock-vault" data-testid="lock-button">
+            <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+            <span>锁定</span>
+          </button>
+        </div>
+        <div class="sidebar-foot">
+          <span>ZERO VAULT</span>
+          <span class="foot-dot" aria-hidden="true"></span>
+          <span id="sidebar-version">v3.0.0</span>
+          <span class="foot-dot" aria-hidden="true"></span>
+          <span>离线运行</span>
+        </div>
+      </aside>
+
+      <section class="list-panel panel-glass" aria-label="凭据列表">
+        <div class="list-head">
+          <div class="list-heading">
+            <div>
+              <p class="overline">CREDENTIALS</p>
+              <h2 id="list-title">给零号用</h2>
+            </div>
+            <span class="count-pill" id="list-count" aria-label="当前列表数量">0</span>
+          </div>
+          <div class="search-box">
+            <svg class="icon search-icon" aria-hidden="true"><use href="#i-search"></use></svg>
+            <input id="search-input" data-testid="search-input" type="text" placeholder="搜索标题、账号、网址或备注…" autocomplete="off" spellcheck="false" maxlength="200" aria-label="搜索当前分类的凭据">
+            <button type="button" class="search-clear" id="search-clear" data-action="clear-search" aria-label="清空搜索" title="清空搜索" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+            </button>
+            <kbd class="search-kbd" aria-hidden="true">Ctrl K</kbd>
+          </div>
+          <button type="button" class="btn btn-primary add-entry-btn" data-action="add-entry" data-testid="add-entry">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+            <span>新增密码</span>
+          </button>
+        </div>
+        <div class="list-meta">
+          <span id="list-meta-text">共 0 份凭据</span>
+          <span class="list-meta-secure"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-shield"></use></svg>加密存储</span>
+        </div>
+        <div id="entry-list" class="entry-list" data-testid="entry-list" role="group" aria-label="凭据条目"></div>
+      </section>
+
+      <section id="detail-panel" class="detail-panel panel-glass" data-testid="detail-panel" aria-label="凭据详情"></section>
+    </section>
+  </main>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-region" role="region" aria-live="polite" aria-label="通知"></div>
+</body>
+</html>
