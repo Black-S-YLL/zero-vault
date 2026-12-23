@@ -25,6 +25,7 @@
 ## 功能
 
 - **原生轻量**：C# WinForms 宿主 + WebView2 渲染原有 HTML/CSS/JS 界面；核心 `ZeroVault.Core.dll` 通过 P/Invoke 调用 `libsodium.dll`。
+- **原生应用图标**：`ZeroVault.exe` 内嵌重绘的多尺寸 ICO（16/20/24/32/40/48/64/128/256 px），运行时为窗口分别设置标题栏小图标与任务栏大图标，不再显示系统默认图标。图标源文件与生成脚本在 `assets/`、`scripts/make-app-icon.py`。
 - **加密**：主密码/恢复码经 **Argon2id13**（`opslimit=3`、`memlimit=64 MiB`、16 字节盐）派生 KEK；**XChaCha20-Poly1305-IETF** 包装密钥与加密数据，独立 AAD 做区域/用途域分离，每次写入使用新随机 nonce。
 - **离线**：不联网、不遥测、不加载远程字体/脚本；除首次 `restore-dependencies.ps1` 拉取构建依赖外，运行时无任何网络请求。
 - **一次性恢复码**：设置完成后完整显示一次（分别用于两个区域），之后只在界面显示掩码；不落盘。重启或关闭窗口后不再显示。
@@ -45,7 +46,7 @@
 
 ## 下载与运行
 
-前往 [GitHub Releases](https://github.com/Black-S-YLL/zero-vault/releases/latest) 下载最新 `ZeroVault-v4.0.0-win-x64.zip`，解压后双击 `ZeroVault.exe`。无需安装，无需管理员权限，不写注册表、不装服务或计划任务。
+前往 [GitHub Releases](https://github.com/Black-S-YLL/zero-vault/releases/latest) 下载最新 `ZeroVault-v4.0.1-win-x64.zip`，解压后双击 `ZeroVault.exe`。无需安装，无需管理员权限，不写注册表、不装服务或计划任务。
 
 运行环境：
 
@@ -148,7 +149,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-release.ps1
 - `build\ZeroVault.Core.dll`、`build\zvcli.exe`（Core 与 CLI）
 - `build\host\ZeroVault.exe` 及运行时依赖/前端
 - `release\ZeroVault\`：可直接运行的免安装目录
-- `release\ZeroVault-v4.0.0-win-x64.zip`：Release 资产；脚本会打印 SHA-256
+- `release\ZeroVault-v4.0.1-win-x64.zip`：Release 资产；脚本会打印 SHA-256
 
 `restore-dependencies.ps1` 从 `api.nuget.org` 下载固定版本包（Microsoft.Net.Compilers.Toolset 5.13.0、Microsoft.Web.WebView2 1.0.4402.50、Newtonsoft.Json 13.0.3、libsodium 1.0.23）到仓库内 `packages\nuget\`，不改全局 NuGet 配置。`package-release.ps1` 只写 `release\`。
 
@@ -156,14 +157,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-release.ps1
 
 ### 自动化验收
 
-`tests/production-e2e.cjs` 用 Playwright 通过 WebView2 CDP 驱动**真实发布目录** `release\ZeroVault\ZeroVault.exe`（隐藏窗口；隔离的临时数据/备份目录；全部为虚构测试凭据），覆盖首次设置/恢复码门禁、zero 增删改与保留 3 份、修改主密码、self 旧备份恢复、zero 免密恢复、更改备份目录、重启、自动锁、退出后 CLI 回读及明文落盘扫描等 **38 项**检查：
+`tests/production-e2e.cjs` 用 Playwright 通过 WebView2 CDP 驱动**真实发布目录** `release\ZeroVault\ZeroVault.exe`（隐藏窗口；隔离的临时数据/备份目录；全部为虚构测试凭据），覆盖首次设置/恢复码门禁、zero 增删改与保留 3 份、修改主密码、self 旧备份恢复、zero 免密恢复、更改备份目录、重启、自动锁、退出后 CLI 回读及明文落盘扫描等 **40 项**检查；其中包含对可执行文件内嵌图标资源（9 个 RT_ICON + 1 组 RT_GROUP_ICON）和运行中宿主窗口 `WM_GETICON` 大/小图标的真实读取校验：
 
 ```powershell
 npm install
 npm run test:e2e
 ```
 
-v4.0.0 公开发布的 staging 目录按上面四步从干净依赖重新构建、打包，并对**最终 ZIP 解压后的发布目录**运行 `tests/production-e2e.cjs`，38 项检查全部通过（含真实 Core/原生宿主/WebView2、双区数据与 CLI 回读、退出清理及明文落盘扫描）。仓库内附这套可本地复跑的生产 E2E；其它内部回归与审计记录不在公开发布范围内。
+v4.0.1 公开发布的 staging 目录按上面四步重新还原依赖、构建、打包，并对**最终 ZIP 解压后的发布目录**运行 `tests/production-e2e.cjs`，40 项检查全部通过（含真实 Core/原生宿主/WebView2、内嵌图标资源与窗口图标句柄、双区数据与 CLI 回读、退出清理及明文落盘扫描）。仓库内附这套可本地复跑的生产 E2E；其它内部回归与审计记录不在公开发布范围内。
 
 ## 仓库结构
 
@@ -175,6 +176,8 @@ wwwroot/          本地前端：HTML/CSS/JS + bridge.js（宿主白名单 IPC�
 build-core.ps1    编译 ZeroVault.Core.dll 和 zvcli.exe
 build-host.ps1    编译 WinForms 宿主（默认 build\host）
 scripts/          restore-dependencies.ps1、package-release.ps1
+assets/           应用图标：zero-vault.ico（多尺寸）、zero-vault-1024.png
+scripts/make-app-icon.py  图标源文件生成脚本（Python + Pillow + numpy）
 licenses/         第三方许可原文
 tests/            production-e2e.cjs（真实成品验收）、ui/run-host.ps1、ui/stub（仅开发测试桩）
 docs/screenshots/ 最终版真实运行截图（虚构演示数据）

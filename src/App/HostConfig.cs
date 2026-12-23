@@ -9,7 +9,7 @@ namespace ZeroVault.App
     /// </summary>
     internal sealed class HostConfig
     {
-        public const string Version = "4.0.0";
+        public const string Version = "4.0.1";
         public const double DefaultAutoLockMs = 600000d;
 
         public string DataDir;

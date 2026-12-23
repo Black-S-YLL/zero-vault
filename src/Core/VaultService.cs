@@ -32,7 +32,7 @@ namespace ZeroVault.Core
             _defaultBackupDir = ComputeDefaultBackupDir();
             _autoLockMs = (!double.IsNaN(autoLockMs) && !double.IsInfinity(autoLockMs) && autoLockMs > 0) ? autoLockMs : VaultStore.DefaultAutoLockMs;
             var chosenBackupDir = ResolveStartupBackupDir(resolvedDataDir, backupDirEnv, _defaultBackupDir);
-            _store = new VaultStore(resolvedDataDir, chosenBackupDir, string.IsNullOrEmpty(version) ? "4.0.0" : version, _autoLockMs, new DpapiProtector());
+            _store = new VaultStore(resolvedDataDir, chosenBackupDir, string.IsNullOrEmpty(version) ? "4.0.1" : version, _autoLockMs, new DpapiProtector());
             _timer = new Timer(OnIdleTimer, null, Timeout.Infinite, Timeout.Infinite);
         }
 

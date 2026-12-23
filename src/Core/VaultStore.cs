@@ -19,7 +19,7 @@ namespace ZeroVault.Core
         public const string ZeroVaultFile = "vault-zero.json";
         public const string SelfVaultFile = "vault-self.json";
         public const string AgentKeyFile = "agent-key.dpapi";
-        public const string DefaultVersion = "4.0.0";
+        public const string DefaultVersion = "4.0.1";
         public const double DefaultAutoLockMs = 600000;
         public const int DefaultRetention = 3;
 

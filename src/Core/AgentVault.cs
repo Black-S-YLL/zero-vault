@@ -19,7 +19,7 @@ namespace ZeroVault.Core
             Sodium.EnsureInit();
             var resolvedDataDir = ResolveDataDir(dataDir);
             var resolvedBackupDir = ResolveBackupDir(resolvedDataDir, backupDirEnv);
-            _store = new VaultStore(resolvedDataDir, resolvedBackupDir, string.IsNullOrEmpty(version) ? "4.0.0" : version,
+            _store = new VaultStore(resolvedDataDir, resolvedBackupDir, string.IsNullOrEmpty(version) ? "4.0.1" : version,
                 autoLockMs > 0 && !double.IsNaN(autoLockMs) && !double.IsInfinity(autoLockMs) ? autoLockMs : VaultStore.DefaultAutoLockMs,
                 new DpapiProtector());
         }

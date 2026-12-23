@@ -13,7 +13,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-release.ps1
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = '4.0.0',
+    [string]$Version = '4.0.1',
     [string]$OutDir = ''
 )
 

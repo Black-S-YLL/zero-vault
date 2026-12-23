@@ -59,6 +59,14 @@ namespace ZeroVault.App
         private const int WS_MAXIMIZEBOX = 0x00010000;
         private const int WS_SYSMENU = 0x00080000;
         private const int WS_CAPTION = 0x00C00000;
+        private const int WM_SETICON = 0x0080;
+        private const int ICON_SMALL = 0;
+        private const int ICON_BIG = 1;
+        private const int SM_CXICON = 11;
+        private const int SM_CYICON = 12;
+        private const int SM_CXSMICON = 49;
+        private const int SM_CYSMICON = 50;
+        private const string AppIconResourceName = "ZeroVault.App.app.ico";
 
         /* ------------------------------ native ------------------------------ */
         [StructLayout(LayoutKind.Sequential)]
@@ -103,6 +111,9 @@ namespace ZeroVault.App
 
         [DllImport("user32.dll")]
         private static extern uint GetDpiForSystem();
+
+        [DllImport("user32.dll")]
+        private static extern int GetSystemMetrics(int nIndex);
 
         [DllImport("user32.dll")]
         private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
@@ -168,6 +179,8 @@ namespace ZeroVault.App
         private readonly VaultService _service;
         private readonly ClipboardGuard _clipboard = new ClipboardGuard();
         private readonly WebView2 _webView;
+        private Icon _appSmallIcon;
+        private Icon _appLargeIcon;
 
         private CoreWebView2 _core;
         private string _wwwRoot;
@@ -229,12 +242,17 @@ namespace ZeroVault.App
                     wa.Top + Math.Max(0, (wa.Height - Height) / 2));
             }
 
-            try
+            try { LoadAppIcons(); }
+            catch (Exception ex)
             {
-                Icon exeIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-                if (exeIcon != null) Icon = exeIcon;
+                HostLog.Write("app-icon-load-failed type=" + ex.GetType().Name);
+                try
+                {
+                    Icon exeIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+                    if (exeIcon != null) Icon = exeIcon;
+                }
+                catch { }
             }
-            catch { }
 
             _webView = new WebView2();
             _webView.Dock = DockStyle.Fill;
@@ -274,10 +292,56 @@ namespace ZeroVault.App
         }
 
         /* ------------------------------ lifecycle ------------------------------ */
+        /// <summary>
+        /// 任务栏 / Alt+Tab 使用 ICON_BIG，标题栏使用 ICON_SMALL。从内嵌的多尺寸 ICO 取最接近的
+        /// 原生分辨率，并分别经 WM_SETICON 交给窗口，避免系统默认图标或把 32px 硬拉伸到高 DPI。
+        /// </summary>
+        private void LoadAppIcons()
+        {
+            using (Stream stream = typeof(HostForm).Assembly.GetManifestResourceStream(AppIconResourceName))
+            {
+                if (stream == null)
+                {
+                    HostLog.Write("app-icon-resource=missing fallback=extract");
+                    Icon exeIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+                    if (exeIcon != null) Icon = exeIcon;
+                    return;
+                }
+                int sx = Math.Max(16, GetSystemMetrics(SM_CXSMICON));
+                int sy = Math.Max(16, GetSystemMetrics(SM_CYSMICON));
+                int bx = Math.Max(32, GetSystemMetrics(SM_CXICON));
+                int by = Math.Max(32, GetSystemMetrics(SM_CYICON));
+                _appSmallIcon = new Icon(stream, new Size(sx, sy));
+                stream.Position = 0;
+                _appLargeIcon = new Icon(stream, new Size(bx, by));
+                Icon = _appLargeIcon;
+                HostLog.Write("app-icon-resource=embedded small=" + _appSmallIcon.Width + "x" + _appSmallIcon.Height
+                    + " big=" + _appLargeIcon.Width + "x" + _appLargeIcon.Height);
+            }
+        }
+
+        private void ApplyWindowIcons()
+        {
+            if (!IsHandleCreated) return;
+            try
+            {
+                if (_appSmallIcon != null) SendMessage(Handle, WM_SETICON, new IntPtr(ICON_SMALL), _appSmallIcon.Handle);
+                if (_appLargeIcon != null) SendMessage(Handle, WM_SETICON, new IntPtr(ICON_BIG), _appLargeIcon.Handle);
+            }
+            catch (Exception ex) { HostLog.Write("app-icon-apply-failed type=" + ex.GetType().Name); }
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            ApplyWindowIcons();
+        }
+
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
             _shown = true;
+            ApplyWindowIcons();
             RememberNormalRect();
             HostLog.Write("host-start version=" + HostConfig.Version
                 + " hidden=" + (_config.HideWindow ? "1" : "0")
@@ -317,6 +381,18 @@ namespace ZeroVault.App
             _closing = true;
             Cleanup();
             base.OnFormClosing(e);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (disposing)
+            {
+                try { if (_appSmallIcon != null) _appSmallIcon.Dispose(); } catch { }
+                try { if (_appLargeIcon != null) _appLargeIcon.Dispose(); } catch { }
+                _appSmallIcon = null;
+                _appLargeIcon = null;
+            }
         }
 
         private void Cleanup()

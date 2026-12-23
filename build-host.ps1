@@ -28,10 +28,11 @@ $Wv2Loader = Join-Path $Slim 'packages\nuget\microsoft.web.webview2.1.0.4402.50\
 $Fx = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319'
 $AppSrc = Join-Path $Slim 'src\App'
 $WwwRoot = Join-Path $Slim 'wwwroot'
+$AppIcon = Join-Path $Slim 'assets\zero-vault.ico'
 $StubSrc = Join-Path $Slim 'tests\ui\stub\StubCore.cs'
 $StubBin = Join-Path $Slim 'tests\ui\stub\bin'
 
-foreach ($p in @($Csc, $Newtonsoft, $Wv2Core, $Wv2WinForms, $Wv2Loader, $Fx, $AppSrc, $WwwRoot)) {
+foreach ($p in @($Csc, $Newtonsoft, $Wv2Core, $Wv2WinForms, $Wv2Loader, $Fx, $AppSrc, $WwwRoot, $AppIcon)) {
     if (-not (Test-Path -LiteralPath $p)) { throw "Missing build dependency: $p" }
 }
 if (-not (Test-Path -LiteralPath (Join-Path $WwwRoot 'bridge.js'))) { throw "Missing wwwroot\bridge.js" }
@@ -83,8 +84,10 @@ $refs = @(
     "/r:$CoreDll"
 )
 $manifestArg = '/win32manifest:' + $manifest
+$iconArg = '/win32icon:' + $AppIcon
+$iconResourceArg = '/resource:' + $AppIcon + ',ZeroVault.App.app.ico'
 $appArgs = @('/nologo', '/noconfig', '/nostdlib+', '/target:winexe', '/platform:x64', '/optimize+', '/langversion:latest', '/warn:4',
-    $manifestArg, "/out:$OutDir\ZeroVault.exe") + $refs + $appFiles
+    $manifestArg, $iconArg, $iconResourceArg, "/out:$OutDir\ZeroVault.exe") + $refs + $appFiles
 if ($Define) { $appArgs += $Define }
 Write-Host "[build-host] compiling ZeroVault.exe ($($appFiles.Count) files, stub=$StubCore)"
 & $Csc @appArgs

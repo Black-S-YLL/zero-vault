@@ -164,6 +164,13 @@ function runCli(args) {
   if (r.status !== 0 || lines.length !== 1) throw new Error(`CLI ${args[0]} unexpected status=${r.status} lines=${lines.length}`);
   return JSON.parse(lines[0]);
 }
+function probeWindowIcons() {
+  const script = path.join(ROOT, 'tests', 'ui', 'probe-window-icon.ps1');
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-ProcessId', String(pid), '-Exe', EXE], { encoding: 'utf8', timeout: 30000, windowsHide: true });
+  const line = (r.stdout || '').trim().split(/\r?\n/).reverse().find((l) => l.trim().startsWith('{'));
+  if (r.status !== 0 || !line) throw new Error('window icon probe failed: ' + String(r.stderr || r.stdout || '').slice(-300));
+  return JSON.parse(line);
+}
 
 (async () => {
   let codeDigests = [];
@@ -179,8 +186,13 @@ function runCli(args) {
     const st0 = await win.evaluate(() => window.vaultAPI.getStatus());
     check('1.1 发布版隐藏启动、真实 Core 初始未初始化且锁定', st0 && st0.initialized === false && st0.locked === true, JSON.stringify({ initialized: st0.initialized, locked: st0.locked }));
     check('1.2 页面进程无 require/process/module 且非预览模式', surface.requireType === 'undefined' && surface.processType === 'undefined' && surface.moduleType === 'undefined' && !surface.text.includes('预览模式'));
-    check('1.3 真实 Core 版本 4.0.0、临时备份目录 env 生效', st0.version === '4.0.0' && path.resolve(st0.backupDir).toLowerCase() === path.resolve(BACKUPS).toLowerCase(), 'version=' + st0.version);
+    check('1.3 真实 Core 版本 4.0.1、临时备份目录 env 生效', st0.version === '4.0.1' && path.resolve(st0.backupDir).toLowerCase() === path.resolve(BACKUPS).toLowerCase(), 'version=' + st0.version);
     check('1.4 真实 Core 的恢复码/备份/改密等桥接 API 齐全', ['setup', 'unlock', 'lock', 'ackRecovery', 'addEntry', 'updateEntry', 'deleteEntry', 'backupNow', 'listBackups', 'restoreBackup', 'changeMasterPassword', 'resetSelfPassword', 'chooseBackupDir', 'resetBackupDir', 'copyTransient', 'onLocked'].every((k) => surface.apiKeys.includes(k)));
+    const iconProbe = probeWindowIcons();
+    const exeIcon = iconProbe.exeIcon || {}, winIcon = iconProbe.window || {};
+    const brightLock = (px) => Array.isArray(px) && px.length === 4 && px[0] === 255 && px[1] >= 180 && px[2] >= 230 && px[3] >= 230;
+    check('1.5 可执行文件内嵌 9 个 RT_ICON + 1 组 RT_GROUP_ICON，关联图标为青色钥匙孔（中心亮、圆角透明）', iconProbe.resources.icons === 9 && iconProbe.resources.groups === 1 && exeIcon.width === 32 && brightLock(exeIcon.center) && exeIcon.corner[0] === 0, JSON.stringify({ resources: iconProbe.resources, exeIcon }));
+    check('1.6 运行中宿主窗口已设置自定义大/小图标：WM_GETICON 返回非空句柄且中心为青色钥匙孔', Boolean(winIcon.big && winIcon.small) && String(winIcon.title || '').includes('ZERO VAULT') && winIcon.big.width >= 32 && winIcon.small.width >= 16 && brightLock(winIcon.big.center) && winIcon.small.center[0] === 255 && winIcon.small.center[1] >= 120 && winIcon.small.center[2] >= 180, JSON.stringify(winIcon));
 
     // 2. Setup + one-time recovery kit + initial backups
     await $('setup-password').fill(P1); await $('setup-confirm').fill(P1); await $('setup-submit').click();
@@ -232,7 +244,7 @@ function runCli(args) {
     await openSettings();
     const rows = await win.locator('[data-testid="backup-row"]').evaluateAll((els) => els.map((el) => ({ id: el.getAttribute('data-backup-id'), category: el.getAttribute('data-backup-category') })));
     const modalText = await $('settings-modal').innerText();
-    check('5.1 设置显示两区徽章共 6 行、最近 3 份与 v4.0.0', rows.length === 6 && rows.some((x) => x.category === 'zero') && rows.some((x) => x.category === 'self') && rows.every((x) => x.category === x.id.split(':')[0]) && modalText.includes('最近 3 份') && modalText.includes('v4.0.0'), `rows=${rows.length}`);
+    check('5.1 设置显示两区徽章共 6 行、最近 3 份与 v4.0.1', rows.length === 6 && rows.some((x) => x.category === 'zero') && rows.some((x) => x.category === 'self') && rows.every((x) => x.category === x.id.split(':')[0]) && modalText.includes('最近 3 份') && modalText.includes('v4.0.1'), `rows=${rows.length}`);
     check('5.2 设置含更改/恢复默认备份目录入口（原生选择器本轮不点击以防离屏弹窗）', (await $('choose-backup-dir').count()) === 1 && (await $('reset-backup-dir').count()) === 1);
     await waitNoToast();
     await shot('real-v4-settings.png');
@@ -286,7 +298,7 @@ function runCli(args) {
     await waitRowTitles([Z1_EDIT], '恢复后当前主密码回退为 P1，zero 可解');
     await switchCategory('self'); await waitRowTitles([S1_EDIT], 'P1 也可解 self');
     const stRestored = await win.evaluate(() => window.vaultAPI.getStatus());
-    check('8.5 恢复后真实 Core 报告两区已初始化、已解锁且版本 4.0.0', Boolean(stRestored) && stRestored.initialized === true && stRestored.locked === false && stRestored.version === '4.0.0', JSON.stringify({ initialized: stRestored && stRestored.initialized, locked: stRestored && stRestored.locked, version: stRestored && stRestored.version }));
+    check('8.5 恢复后真实 Core 报告两区已初始化、已解锁且版本 4.0.1', Boolean(stRestored) && stRestored.initialized === true && stRestored.locked === false && stRestored.version === '4.0.1', JSON.stringify({ initialized: stRestored && stRestored.initialized, locked: stRestored && stRestored.locked, version: stRestored && stRestored.version }));
 
     // 9. Close gracefully, then verify persisted files through packaged native CLI wrapper
     check('9.1 全程页面无 console error / 未捕获异常', consoleErrors.length === 0, consoleErrors.slice(0, 2).join(' | '));
@@ -294,7 +306,7 @@ function runCli(args) {
     const exited = waitExit(15000);
     const hostLog = (() => { try { return fs.readFileSync(path.join(RUN, 'logs', 'host.log'), 'utf8'); } catch (_e) { return ''; } })();
     check('9.2 关闭窗口后原生宿主正常退出并清理（exit code=0）', exited && /host-cleanup-done/.test(hostLog) && /host-exit code=0/.test(hostLog));
-    check('9.3 host.log 显示 WebView2 运行时且无启动/core 错误', /webview2-runtime version=/.test(hostLog) && !/startup-error|core-error/i.test(hostLog));
+    check('9.3 host.log 显示 WebView2 运行时、内嵌图标 small/big 已加载应用，且无启动/core/图标错误', /webview2-runtime version=/.test(hostLog) && /app-icon-resource=embedded small=\d+x\d+ big=\d+x\d+/.test(hostLog) && !/startup-error|core-error|app-icon-(load|apply)-failed/i.test(hostLog));
 
     const cliStatus = runCli(['status']);
     const cliList = runCli(['list']);

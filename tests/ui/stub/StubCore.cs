@@ -41,7 +41,7 @@ namespace ZeroVault.Core
             _backupDir = string.IsNullOrWhiteSpace(backupDirEnv)
                 ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ZeroVault", "Backups")
                 : backupDirEnv;
-            _version = string.IsNullOrEmpty(version) ? "4.0.0" : version;
+            _version = string.IsNullOrEmpty(version) ? "4.0.1" : version;
             _autoLockMs = (!double.IsNaN(autoLockMs) && !double.IsInfinity(autoLockMs) && autoLockMs > 0) ? autoLockMs : 600000d;
             _autoLockMinutes = Math.Max(1, (int)Math.Round(_autoLockMs / 60000d, MidpointRounding.AwayFromZero));
             _idleTimer = new Timer(OnIdle, null, Timeout.Infinite, Timeout.Infinite);

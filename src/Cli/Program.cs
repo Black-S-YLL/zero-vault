@@ -243,7 +243,7 @@ namespace ZeroVault.Cli
         private static AgentVault CreateVault()
         {
             var backupEnv = Environment.GetEnvironmentVariable("ZERO_VAULT_BACKUP_DIR");
-            return new AgentVault(null, backupEnv, "4.0.0", 600000);
+            return new AgentVault(null, backupEnv, "4.0.1", 600000);
         }
 
         private static JToken Dispatch(string[] args)
