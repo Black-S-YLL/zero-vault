@@ -5,10 +5,10 @@ using System.IO;
 using System.Threading;
 using Newtonsoft.Json.Linq;
 
-namespace ZeroVault.Core
+namespace KeyCoffer.Core
 {
     /// <summary>
-    /// ZERO VAULT 原生后端入口（BRIDGE-CONTRACT）。
+    /// KEYCOFFER 原生后端入口（BRIDGE-CONTRACT）。
     /// 负责：会话状态、vault:* 通道分发、共享认证限速、空闲自动锁、恢复码确认门禁、备份目录设置持久化。
     /// 数据格式/加密参数/错误码与 Node v3 完全一致。
     /// </summary>
@@ -32,24 +32,24 @@ namespace ZeroVault.Core
             _defaultBackupDir = ComputeDefaultBackupDir();
             _autoLockMs = (!double.IsNaN(autoLockMs) && !double.IsInfinity(autoLockMs) && autoLockMs > 0) ? autoLockMs : VaultStore.DefaultAutoLockMs;
             var chosenBackupDir = ResolveStartupBackupDir(resolvedDataDir, backupDirEnv, _defaultBackupDir);
-            _store = new VaultStore(resolvedDataDir, chosenBackupDir, string.IsNullOrEmpty(version) ? "4.0.1" : version, _autoLockMs, new DpapiProtector());
+            _store = new VaultStore(resolvedDataDir, chosenBackupDir, string.IsNullOrEmpty(version) ? "5.0.0" : version, _autoLockMs, new DpapiProtector());
             _timer = new Timer(OnIdleTimer, null, Timeout.Infinite, Timeout.Infinite);
         }
 
         private static string ResolveDataDir(string dataDir)
         {
             if (dataDir != null) return dataDir;
-            var env = Environment.GetEnvironmentVariable("ZERO_VAULT_DATA_DIR");
+            var env = Environment.GetEnvironmentVariable("KEYCOFFER_DATA_DIR");
             if (!string.IsNullOrEmpty(env) && env.Trim().Length > 0) return env;
             var appData = Environment.GetEnvironmentVariable("APPDATA");
             if (string.IsNullOrEmpty(appData)) appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            return Path.Combine(appData, "ZeroVault");
+            return Path.Combine(appData, "KeyCoffer");
         }
 
         private static string ComputeDefaultBackupDir()
         {
-            // 可选覆盖（宿主/自动化测试隔离用）：未设置时始终为 MyDocuments\ZeroVault\Backups
-            var overrideDir = Environment.GetEnvironmentVariable("ZERO_VAULT_DEFAULT_BACKUP_DIR");
+            // 可选覆盖（宿主/自动化测试隔离用）：未设置时始终为 MyDocuments\KeyCoffer\Backups
+            var overrideDir = Environment.GetEnvironmentVariable("KEYCOFFER_DEFAULT_BACKUP_DIR");
             if (!string.IsNullOrEmpty(overrideDir) && overrideDir.Trim().Length > 0)
             {
                 try { return PathUtil.Resolve(overrideDir.Trim()); } catch { }
@@ -62,8 +62,8 @@ namespace ZeroVault.Core
                 if (string.IsNullOrEmpty(profile)) profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
                 docs = Path.Combine(profile, "Documents");
             }
-            try { return PathUtil.Resolve(Path.Combine(docs, "ZeroVault", "Backups")); }
-            catch { return Path.Combine(docs, "ZeroVault", "Backups"); }
+            try { return PathUtil.Resolve(Path.Combine(docs, "KeyCoffer", "Backups")); }
+            catch { return Path.Combine(docs, "KeyCoffer", "Backups"); }
         }
 
         private static bool TryProbe(string dir)
@@ -90,7 +90,7 @@ namespace ZeroVault.Core
             }
             if (envDir != null)
             {
-                // 与 main.js 一致：ZERO_VAULT_BACKUP_DIR 优先级最高；不可写时不静默改写其他目录
+                // 与 main.js 一致：KEYCOFFER_BACKUP_DIR 优先级最高；不可写时不静默改写其他目录
                 return envDir;
             }
             string saved = null;

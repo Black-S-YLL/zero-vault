@@ -5,21 +5,22 @@ using System.IO;
 using System.Text;
 using Newtonsoft.Json.Linq;
 
-namespace ZeroVault.Core
+namespace KeyCoffer.Core
 {
     /// <summary>
     /// 双区密钥库核心（移植自 Node v3 src/core/dual-store.js 的 DualVaultStore）。
-    /// 所有核心方法同步；不依赖 UI；目录由构造参数传入；零号区使用 DPAPI CurrentUser 托管 DEK。
+    /// 所有核心方法同步；不依赖 UI；目录由构造参数传入；托管区使用 DPAPI CurrentUser 托管 DEK。
     /// </summary>
     internal sealed class VaultStore
     {
-        public const string AgentKeyFormat = "zerovault.agent-key";
+        public const string AgentKeyFormat = "keycoffer.agent-key";
+        private const string LegacyAgentKeyFormat = "zerovault.agent-key";
         public const int AgentKeyVersion = 2;
         public const string AgentKeyProtection = "dpapi-currentuser";
-        public const string ZeroVaultFile = "vault-zero.json";
+        public const string VaultZeroFile = "vault-zero.json";
         public const string SelfVaultFile = "vault-self.json";
         public const string AgentKeyFile = "agent-key.dpapi";
-        public const string DefaultVersion = "4.0.1";
+        public const string DefaultVersion = "5.0.0";
         public const double DefaultAutoLockMs = 600000;
         public const int DefaultRetention = 3;
 
@@ -44,7 +45,7 @@ namespace ZeroVault.Core
 
         public VaultStore(string dataDir, string backupDir, string version, double autoLockMs, IAgentKeyProtector protector, Func<DateTime> nowUtc = null)
         {
-            if (protector == null) throw new VaultException("VALIDATION_ERROR", "缺少零号区密钥保护器（agentKeyProtector）");
+            if (protector == null) throw new VaultException("VALIDATION_ERROR", "缺少托管区密钥保护器（agentKeyProtector）");
             _dataDir = ValidateDirectory(dataDir, "数据目录");
             _backupDir = ValidateDirectory(backupDir, "备份目录");
             _retention = DefaultRetention;
@@ -82,18 +83,18 @@ namespace ZeroVault.Core
             return JsonUtil.ToIsoUtc(_nowUtc());
         }
 
-        private string ZeroVaultPath { get { return Path.Combine(_dataDir, ZeroVaultFile); } }
+        private string VaultZeroPath { get { return Path.Combine(_dataDir, VaultZeroFile); } }
         private string SelfVaultPath { get { return Path.Combine(_dataDir, SelfVaultFile); } }
         private string AgentKeyPath { get { return Path.Combine(_dataDir, AgentKeyFile); } }
 
         private string VaultPath(string category)
         {
-            return category == "zero" ? ZeroVaultPath : SelfVaultPath;
+            return category == "zero" ? VaultZeroPath : SelfVaultPath;
         }
 
         public bool IsInitialized()
         {
-            return File.Exists(ZeroVaultPath) || File.Exists(SelfVaultPath);
+            return File.Exists(VaultZeroPath) || File.Exists(SelfVaultPath);
         }
 
         private void WipeAllKeys()
@@ -223,7 +224,7 @@ namespace ZeroVault.Core
                 var zones = new JObject();
                 var zz = new JObject();
                 zz["unlocked"] = _zeroAvailable;
-                zz["error"] = _zeroAvailable ? JValue.CreateNull() : new JValue(string.IsNullOrEmpty(_zeroError) ? "零号区尚未解锁" : _zeroError);
+                zz["error"] = _zeroAvailable ? JValue.CreateNull() : new JValue(string.IsNullOrEmpty(_zeroError) ? "托管区尚未解锁" : _zeroError);
                 var zs = new JObject();
                 zs["unlocked"] = false;
                 zs["error"] = "私人区未解锁";
@@ -246,7 +247,7 @@ namespace ZeroVault.Core
             var zones2 = new JObject();
             var zz2 = new JObject();
             zz2["unlocked"] = _zeroAvailable;
-            zz2["error"] = _zeroAvailable ? JValue.CreateNull() : new JValue(string.IsNullOrEmpty(_zeroError) ? "零号区密钥不可用" : _zeroError);
+            zz2["error"] = _zeroAvailable ? JValue.CreateNull() : new JValue(string.IsNullOrEmpty(_zeroError) ? "托管区密钥不可用" : _zeroError);
             var zs2 = new JObject();
             zs2["unlocked"] = true;
             zs2["error"] = JValue.CreateNull();
@@ -259,7 +260,7 @@ namespace ZeroVault.Core
         }
 
         // ---------------------------------------------------------------------
-        // 零号区托管密钥（DPAPI）
+        // 托管区密钥（DPAPI）
         // ---------------------------------------------------------------------
         private string ProtectAgentKey(byte[] dek)
         {
@@ -323,18 +324,19 @@ namespace ZeroVault.Core
             JToken token;
             if (!JsonUtil.TryParse(raw, out token) || !JsonUtil.HasExactKeys(token, "format", "version", "category", "protection", "protected"))
             {
-                throw new VaultException("AGENT_KEY_UNAVAILABLE", "零号区托管密钥文件损坏，请使用恢复码恢复");
+                throw new VaultException("AGENT_KEY_UNAVAILABLE", "托管区密钥文件损坏，请使用恢复码恢复");
             }
             var shell = (JObject)token;
-            if (JsonUtil.Str(shell, "format") != AgentKeyFormat || !JsonUtil.NumEquals(shell["version"], AgentKeyVersion) ||
+            var format = JsonUtil.Str(shell, "format");
+            if ((format != AgentKeyFormat && format != LegacyAgentKeyFormat) || !JsonUtil.NumEquals(shell["version"], AgentKeyVersion) ||
                 JsonUtil.Str(shell, "category") != "zero" || JsonUtil.Str(shell, "protection") != AgentKeyProtection)
             {
-                throw new VaultException("AGENT_KEY_UNAVAILABLE", "零号区托管密钥文件损坏，请使用恢复码恢复");
+                throw new VaultException("AGENT_KEY_UNAVAILABLE", "托管区密钥文件损坏，请使用恢复码恢复");
             }
             var prot = JsonUtil.Str(shell, "protected");
             if (string.IsNullOrEmpty(prot))
             {
-                throw new VaultException("AGENT_KEY_UNAVAILABLE", "零号区托管密钥文件损坏，请使用恢复码恢复");
+                throw new VaultException("AGENT_KEY_UNAVAILABLE", "托管区密钥文件损坏，请使用恢复码恢复");
             }
             return shell;
         }
@@ -344,17 +346,17 @@ namespace ZeroVault.Core
             byte[] bytes;
             try
             {
-                bytes = File.ReadAllBytes(ZeroVaultPath);
+                bytes = File.ReadAllBytes(VaultZeroPath);
             }
             catch
             {
-                throw new VaultException("CORRUPTED_VAULT", "零号区密钥库文件缺失或无法读取");
+                throw new VaultException("CORRUPTED_VAULT", "托管区密钥库文件缺失或无法读取");
             }
             raw = TextUtil.FromUtf8(bytes);
             JToken token;
             if (!JsonUtil.TryParse(raw, out token))
             {
-                throw new VaultException("CORRUPTED_VAULT", "零号区密钥库文件已损坏或格式非法：不是有效 JSON");
+                throw new VaultException("CORRUPTED_VAULT", "托管区密钥库文件已损坏或格式非法：不是有效 JSON");
             }
             try
             {
@@ -363,7 +365,7 @@ namespace ZeroVault.Core
             catch (VaultException ex)
             {
                 if (ex.Code == "CORRUPTED_VAULT") throw;
-                throw new VaultException("CORRUPTED_VAULT", "零号区密钥库文件已损坏或格式非法");
+                throw new VaultException("CORRUPTED_VAULT", "托管区密钥库文件已损坏或格式非法");
             }
         }
 
@@ -386,11 +388,11 @@ namespace ZeroVault.Core
             }
             catch (FileNotFoundException)
             {
-                throw new VaultException("AGENT_KEY_UNAVAILABLE", "零号区托管密钥缺失，请使用恢复码恢复");
+                throw new VaultException("AGENT_KEY_UNAVAILABLE", "托管区密钥缺失，请使用恢复码恢复");
             }
             catch (DirectoryNotFoundException)
             {
-                throw new VaultException("AGENT_KEY_UNAVAILABLE", "零号区托管密钥缺失，请使用恢复码恢复");
+                throw new VaultException("AGENT_KEY_UNAVAILABLE", "托管区密钥缺失，请使用恢复码恢复");
             }
             catch
             {
@@ -401,7 +403,7 @@ namespace ZeroVault.Core
             VaultData plain;
             try
             {
-                plain = Envelope.DecryptPayload(file.Raw, dek, "zero", "AGENT_KEY_UNAVAILABLE", "零号区托管密钥不可用，请使用恢复码恢复");
+                plain = Envelope.DecryptPayload(file.Raw, dek, "zero", "AGENT_KEY_UNAVAILABLE", "托管区密钥不可用，请使用恢复码恢复");
             }
             catch (VaultException ex)
             {
@@ -435,17 +437,17 @@ namespace ZeroVault.Core
             byte[] bytes;
             try
             {
-                bytes = File.ReadAllBytes(ZeroVaultPath);
+                bytes = File.ReadAllBytes(VaultZeroPath);
             }
             catch
             {
-                throw new VaultException("AGENT_KEY_UNAVAILABLE", "零号区密钥库文件缺失或无法读取");
+                throw new VaultException("AGENT_KEY_UNAVAILABLE", "托管区密钥库文件缺失或无法读取");
             }
             var raw = TextUtil.FromUtf8(bytes);
             JToken token;
             if (!JsonUtil.TryParse(raw, out token))
             {
-                throw new VaultException("CORRUPTED_VAULT", "零号区密钥库文件已损坏或格式非法：不是有效 JSON");
+                throw new VaultException("CORRUPTED_VAULT", "托管区密钥库文件已损坏或格式非法：不是有效 JSON");
             }
             VaultFileInfo file;
             try
@@ -455,12 +457,12 @@ namespace ZeroVault.Core
             catch (VaultException ex)
             {
                 if (ex.Code == "CORRUPTED_VAULT") throw;
-                throw new VaultException("CORRUPTED_VAULT", "零号区密钥库文件已损坏或格式非法");
+                throw new VaultException("CORRUPTED_VAULT", "托管区密钥库文件已损坏或格式非法");
             }
             VaultData plain;
             try
             {
-                plain = Envelope.DecryptPayload(file.Raw, _keyZero, "zero", "CORRUPTED_VAULT", "零号区密钥库数据已损坏或被篡改，无法读取");
+                plain = Envelope.DecryptPayload(file.Raw, _keyZero, "zero", "CORRUPTED_VAULT", "托管区密钥库数据已损坏或被篡改，无法读取");
             }
             catch (VaultException)
             {
@@ -548,8 +550,8 @@ namespace ZeroVault.Core
                 rememberFile(AgentKeyPath);
                 AtomicFile.WriteAtomic(AgentKeyPath, agentShell.ToString(Newtonsoft.Json.Formatting.Indented));
 
-                rememberFile(ZeroVaultPath);
-                AtomicFile.WriteAtomic(ZeroVaultPath, zeroFile.Raw.ToString(Newtonsoft.Json.Formatting.Indented));
+                rememberFile(VaultZeroPath);
+                AtomicFile.WriteAtomic(VaultZeroPath, zeroFile.Raw.ToString(Newtonsoft.Json.Formatting.Indented));
 
                 rememberFile(SelfVaultPath);
                 AtomicFile.WriteAtomic(SelfVaultPath, selfFile.Raw.ToString(Newtonsoft.Json.Formatting.Indented));
@@ -695,11 +697,11 @@ namespace ZeroVault.Core
             }
             catch (VaultException ex)
             {
-                zeroError = !string.IsNullOrEmpty(ex.Message) ? ex.Message : "零号区托管密钥不可用，请使用恢复码恢复";
+                zeroError = !string.IsNullOrEmpty(ex.Message) ? ex.Message : "托管区密钥不可用，请使用恢复码恢复";
             }
             catch
             {
-                zeroError = "零号区托管密钥不可用，请使用恢复码恢复";
+                zeroError = "托管区密钥不可用，请使用恢复码恢复";
             }
 
             WipeAllKeys();
@@ -720,9 +722,9 @@ namespace ZeroVault.Core
 
         public JObject UnlockAgentOnly()
         {
-            if (!File.Exists(ZeroVaultPath))
+            if (!File.Exists(VaultZeroPath))
             {
-                throw new VaultException("NOT_INITIALIZED", "零号区尚未初始化");
+                throw new VaultException("NOT_INITIALIZED", "托管区尚未初始化");
             }
             var loaded = LoadZeroWithAgentKey();
             if (_unlocked)
@@ -761,7 +763,7 @@ namespace ZeroVault.Core
             int backupCount = backupList.Count;
             string lastBackupAt = backupCount > 0 ? backupList[0].CreatedAt : null;
             bool initialized = false;
-            try { initialized = PathUtil.IsRegularFile(ZeroVaultPath); } catch { initialized = false; }
+            try { initialized = PathUtil.IsRegularFile(VaultZeroPath); } catch { initialized = false; }
 
             var o = new JObject();
             o["initialized"] = initialized;
@@ -800,12 +802,12 @@ namespace ZeroVault.Core
             }
             catch (VaultException ex)
             {
-                o["error"] = !string.IsNullOrEmpty(ex.Message) ? ex.Message : "零号区托管密钥不可用，请使用恢复码恢复";
+                o["error"] = !string.IsNullOrEmpty(ex.Message) ? ex.Message : "托管区密钥不可用，请使用恢复码恢复";
                 return o;
             }
             catch
             {
-                o["error"] = "零号区托管密钥不可用，请使用恢复码恢复";
+                o["error"] = "托管区密钥不可用，请使用恢复码恢复";
                 return o;
             }
         }
@@ -1333,7 +1335,7 @@ namespace ZeroVault.Core
             VaultData plainZero;
             try
             {
-                plainZero = Envelope.DecryptPayload(backup["vault"], _keyZero, "zero", "RESTORE_FAILED", "备份文件无法用当前零号区托管密钥解密，恢复已取消");
+                plainZero = Envelope.DecryptPayload(backup["vault"], _keyZero, "zero", "RESTORE_FAILED", "备份文件无法用当前托管区密钥解密，恢复已取消");
             }
             catch (VaultException ex)
             {
@@ -1551,11 +1553,11 @@ namespace ZeroVault.Core
             }
             catch (VaultException ex)
             {
-                _zeroError = !string.IsNullOrEmpty(ex.Message) ? ex.Message : "零号区托管密钥不可用，请使用恢复码恢复";
+                _zeroError = !string.IsNullOrEmpty(ex.Message) ? ex.Message : "托管区密钥不可用，请使用恢复码恢复";
             }
             catch
             {
-                _zeroError = "零号区托管密钥不可用，请使用恢复码恢复";
+                _zeroError = "托管区密钥不可用，请使用恢复码恢复";
             }
             var result = new JObject();
             result["state"] = GetState();
@@ -1681,7 +1683,7 @@ namespace ZeroVault.Core
             catch
             {
                 Sodium.Zero(dek);
-                throw new VaultException("AGENT_KEY_UNAVAILABLE", "零号区托管密钥保存失败，请检查数据目录");
+                throw new VaultException("AGENT_KEY_UNAVAILABLE", "托管区密钥保存失败，请检查数据目录");
             }
 
             if ((_unlocked || _agentOnly))

@@ -6,7 +6,7 @@ using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-namespace ZeroVault.Core
+namespace KeyCoffer.Core
 {
     internal static class JsonUtil
     {

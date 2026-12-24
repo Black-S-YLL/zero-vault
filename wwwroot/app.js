@@ -1,5 +1,5 @@
 /*
- * ZERO VAULT · 零号密钥库 — renderer controller
+ * KEYCOFFER · 钥匣 — renderer controller
  * Plain browser script (no modules, no inline handlers). Talks only to window.vaultAPI.
  */
 (function () {
@@ -11,8 +11,8 @@
     'recovery-kit', 'reset', 'restore-zero', 'main-zero-unavailable'
   ];
   const CATEGORY_META = {
-    zero: { name: '给零号用', code: 'ZERO', icon: 'spark' },
-    self: { name: '我自己用', code: 'SELF', icon: 'user' }
+    zero: { name: '托管区', code: 'ZERO', icon: 'spark' },
+    self: { name: '私人区', code: 'SELF', icon: 'user' }
   };
   const CATEGORIES = ['zero', 'self'];
   const PASSWORD_MASK = '••••••••••••';
@@ -597,7 +597,7 @@
       boot.hidden = false;
       boot.classList.add('is-error');
       const bootText = $('#boot-text');
-      if (bootText) bootText.textContent = message || '无法启动 ZERO VAULT，请重新打开应用。';
+      if (bootText) bootText.textContent = message || '无法启动 KEYCOFFER，请重新打开应用。';
       if (!boot.querySelector('.boot-retry')) {
         const retry = document.createElement('button');
         retry.type = 'button';
@@ -657,7 +657,7 @@
         rawStatus = null;
       }
       if (!rawStatus || typeof rawStatus !== 'object') {
-        showBootError('无法连接本地保险库服务，请重新打开 ZERO VAULT。');
+        showBootError('无法连接本地保险库服务，请重新打开 KEYCOFFER。');
         return;
       }
       state.status = Object.assign({
@@ -681,7 +681,7 @@
         showAuth('setup');
       }
     } catch (_) {
-      showBootError('无法启动 ZERO VAULT，请关闭应用后重新打开。');
+      showBootError('无法启动 KEYCOFFER，请关闭应用后重新打开。');
     }
   }
 
@@ -730,7 +730,7 @@
     adoptSession(res.state, { resetCategory: true });
     showMain({ animate: false, focus: false });
     if (!isZoneAvailable('zero')) {
-      showToast('给零号用的托管密钥暂不可用；你自己用的私人区仍可正常使用。', 'info', { duration: 7000 });
+      showToast('托管区的密钥暂不可用；私人区仍可正常使用。', 'info', { duration: 7000 });
     }
 
     if (preset === 'edit') {
@@ -929,7 +929,7 @@
         ${icon('alert')}
         <div>
           <span class="notice-title">主密码与两把恢复码，都要收好</span>
-          <p>主密码不落盘。创建后会一次性显示两把恢复码：私人区恢复码可重置主密码，零号区恢复码用于让零号重建托管密钥。二者不会再次显示。</p>
+          <p>主密码不落盘。创建后会一次性显示两把恢复码：私人区恢复码可重置主密码，托管区恢复码用于在托管区密钥失效时恢复访问。二者不会再次显示。</p>
         </div>
       </div>` : '';
 
@@ -1111,7 +1111,7 @@
     showMain({ animate: true, focus: true });
     if (isSetup) showToast('密钥库已创建，自动加密备份已开启', 'success');
     else if (!isZoneAvailable('zero')) {
-      showToast('给零号用的托管密钥暂不可用；你自己用的私人区仍可正常使用。', 'info', { duration: 7000 });
+      showToast('托管区的密钥暂不可用；私人区仍可正常使用。', 'info', { duration: 7000 });
     }
   }
 
@@ -1174,12 +1174,12 @@
           <span class="reset-orb" aria-hidden="true">${icon('key')}</span>
           <p class="overline">RECOVERY RESET</p>
           <h2 id="reset-title">用恢复码重置主密码</h2>
-          <p class="modal-desc">仅重置「我自己用」私人区的主密码。给零号用区不受影响，恢复码在重置后继续有效。</p>
+          <p class="modal-desc">仅重置「私人区」私人区的主密码。托管区区不受影响，恢复码在重置后继续有效。</p>
         </div>
         <form id="reset-form" class="reset-form" data-form="reset" novalidate autocomplete="off" aria-busy="false">
           <div class="form-field">
             <div class="field-label-row">
-              <label class="field-label" for="reset-code-input">我自己用 · 恢复码</label>
+              <label class="field-label" for="reset-code-input">私人区 · 恢复码</label>
               <span class="field-hint">8 组 × 4 位</span>
             </div>
             <div class="input-shell">
@@ -1290,7 +1290,7 @@
     const recoveryCode = normalizeRecoveryCode(codeInput.value);
     const newPassword = newInput.value;
     const confirmPassword = confirmInput.value;
-    if (!recoveryCode) return resetFail('请输入我自己用（私人区）的恢复码。', codeInput);
+    if (!recoveryCode) return resetFail('请输入私人区（私人区）的恢复码。', codeInput);
     if (!RECOVERY_CODE_PATTERN.test(recoveryCode)) {
       return resetFail('恢复码格式不正确：应为 8 组、每组 4 位（共 32 位）字符，不含 0、1、I、O。', codeInput);
     }
@@ -1342,9 +1342,9 @@
     setCategoryGlobal('self');
     ensureSelection();
     showMain({ animate: true, focus: true });
-    showToast('主密码已重置；恢复码仍然有效；给零号用区域未改动。', 'success', { duration: 6500 });
+    showToast('主密码已重置；恢复码仍然有效；托管区区域未改动。', 'success', { duration: 6500 });
     if (!isZoneAvailable('zero')) {
-      showToast('给零号用的托管密钥仍不可用，请让零号使用恢复码恢复。', 'info', { duration: 7000 });
+      showToast('托管区的密钥仍不可用，请使用「托管区」恢复码恢复。', 'info', { duration: 7000 });
     }
   }
 
@@ -1379,26 +1379,26 @@
         <div class="recovery-cards">
           <article class="recovery-card recovery-card-zero" data-category="zero" aria-labelledby="recovery-zero-title">
             <header class="recovery-card-head">
-              <span class="recovery-cat-chip">${icon('spark')}<span>给零号用</span></span>
+              <span class="recovery-cat-chip">${icon('spark')}<span>托管区</span></span>
               <span class="recovery-purpose">ZERO · 托管密钥恢复</span>
             </header>
-            <h2 id="recovery-zero-title">给零号的恢复码</h2>
-            <p class="recovery-desc">当本机托管密钥丢失、损坏或换机时，把这把恢复码交给零号执行恢复，重建对「给零号用」区的访问。</p>
+            <h2 id="recovery-zero-title">托管区的恢复码</h2>
+            <p class="recovery-desc">当本机托管区密钥丢失、损坏或换机时，可用这把恢复码恢复对「托管区」的访问。</p>
             <div class="recovery-code-box">
-              <code class="recovery-code" id="recovery-zero-code" data-testid="recovery-zero-code" tabindex="0" aria-label="给零号用恢复码">${zeroCode}</code>
+              <code class="recovery-code" id="recovery-zero-code" data-testid="recovery-zero-code" tabindex="0" aria-label="托管区恢复码">${zeroCode}</code>
               <button type="button" class="recovery-copy-btn" data-action="copy-recovery" data-category="zero" data-testid="recovery-copy-zero">${icon('copy')}<span>复制恢复码</span></button>
             </div>
           </article>
 
           <article class="recovery-card recovery-card-self" data-category="self" aria-labelledby="recovery-self-title">
             <header class="recovery-card-head">
-              <span class="recovery-cat-chip">${icon('user')}<span>我自己用</span></span>
+              <span class="recovery-cat-chip">${icon('user')}<span>私人区</span></span>
               <span class="recovery-purpose">SELF · 主密码重置</span>
             </header>
             <h2 id="recovery-self-title">给你的恢复码</h2>
             <p class="recovery-desc">忘记主密码时，在锁屏用这把恢复码重置私人区主密码。重置后它继续有效，旧主密码立即作废。</p>
             <div class="recovery-code-box">
-              <code class="recovery-code" id="recovery-self-code" data-testid="recovery-self-code" tabindex="0" aria-label="我自己用恢复码">${selfCode}</code>
+              <code class="recovery-code" id="recovery-self-code" data-testid="recovery-self-code" tabindex="0" aria-label="私人区恢复码">${selfCode}</code>
               <button type="button" class="recovery-copy-btn" data-action="copy-recovery" data-category="self" data-testid="recovery-copy-self">${icon('copy')}<span>复制恢复码</span></button>
             </div>
           </article>
@@ -1407,8 +1407,8 @@
         <div class="recovery-rules">
           <div class="recovery-warn">${icon('alert')}<div><strong>不要拍照发到网上，也不要存进在线密码本。</strong><span>分别抄写在纸上或放进离线保险箱。谁拿到恢复码，谁就能恢复对应区域。</span></div></div>
           <ul class="recovery-steps">
-            <li>${icon('key')}<span><strong>忘记主密码：</strong>在锁屏点「忘记主密码？用恢复码重置」，使用「我自己用」恢复码。</span></li>
-            <li>${icon('shield')}<span><strong>托管密钥不可用：</strong>让零号使用「给零号用」恢复码重建托管密钥。两把密钥不能互相替代。</span></li>
+            <li>${icon('key')}<span><strong>忘记主密码：</strong>在锁屏点「忘记主密码？用恢复码重置」，使用「私人区」恢复码。</span></li>
+            <li>${icon('shield')}<span><strong>托管密钥不可用：</strong>使用「托管区」恢复码重建托管区密钥。两把密钥不能互相替代。</span></li>
           </ul>
         </div>
 
@@ -1436,7 +1436,7 @@
     if (!codes || !codes.zero || !codes.self) {
       adoptSession(nextState, { resetCategory: true });
       showMain({ animate: true, focus: opts.focus !== false });
-      showToast('当前版本未返回恢复码；请立即检查并更新 ZERO VAULT。', 'error', { duration: 8000 });
+      showToast('当前版本未返回恢复码；请立即检查并更新 KEYCOFFER。', 'error', { duration: 8000 });
       return;
     }
     state.screen = 'recovery';
@@ -1757,12 +1757,12 @@
     const clear = $('#search-clear');
     if (clear) clear.hidden = !hasValue || !available;
 
-    // 零号区托管密钥不可用时，新增入口要呈现明确的禁用态（v1 只在点击时拦截）。
+    // 托管区密钥不可用时，新增入口要呈现明确的禁用态（v1 只在点击时拦截）。
     const addButton = $('[data-testid="add-entry"]');
     if (addButton) {
       addButton.disabled = !available;
       addButton.setAttribute('aria-disabled', available ? 'false' : 'true');
-      addButton.title = available ? '' : '托管密钥不可用，暂时无法新增凭据；请先用「给零号用」恢复码恢复。';
+      addButton.title = available ? '' : '托管密钥不可用，暂时无法新增凭据；请先用「托管区」恢复码恢复。';
     }
 
     const entries = getEntries();
@@ -1887,7 +1887,7 @@
 
   function renderEmptyState(kind) {
     if (kind === 'unavailable') {
-      const reason = getZoneError('zero', '零号区的托管密钥缺失或无法由 Windows 解密。');
+      const reason = getZoneError('zero', '托管区的密钥缺失或无法由 Windows 解密。');
       return `
         <div class="empty-state zone-unavailable" data-testid="zone-unavailable" data-unavailable-zone="zero">
           <div class="zone-unavailable-art" aria-hidden="true">
@@ -1915,11 +1915,11 @@
               <path d="M145 48l2 2 2-2M46 76h6M49 73v6" stroke="#A5F3FC" stroke-opacity="0.4" stroke-width="1.2" stroke-linecap="round"/>
             </svg>
           </div>
-          <h3 class="empty-title">给零号用的托管密钥暂不可用</h3>
+          <h3 class="empty-title">托管区的密钥暂不可用</h3>
           <p class="empty-text">这一区域暂时无法解密。你自己用的私人区不受影响，仍然可以正常查看和管理凭据。</p>
           <p class="zone-unavailable-reason">${icon('alert')}<span>${escapeHtml(reason)}</span></p>
-          <p class="zone-unavailable-hint">请让零号使用你离线保存的「给零号用」恢复码恢复托管密钥，然后重新解锁。</p>
-          <button type="button" class="btn btn-secondary" data-action="select-category" data-category="self">${icon('user')}<span>前往「我自己用」私人区</span></button>
+          <p class="zone-unavailable-hint">请使用你离线保存的「托管区」恢复码恢复托管区密钥，然后重新解锁。</p>
+          <button type="button" class="btn btn-secondary" data-action="select-category" data-category="self">${icon('user')}<span>前往「私人区」私人区</span></button>
         </div>`;
     }
     if (kind === 'search') {
@@ -1933,8 +1933,8 @@
         </div>`;
     }
     const copy = state.category === 'zero'
-      ? { title: '这份空间还是空的', text: '把愿意交给零号的账号与密钥放进来。它们会独立加密保存，并由你决定何时分享。' }
-      : { title: '这里只属于你', text: '把只留给自己的私人凭据收进这里。它与零号的空间彼此隔离、各自加密。' };
+      ? { title: '这份空间还是空的', text: '把愿意交托管区的账号与密钥放进来。它们会独立加密保存，并由你决定何时分享。' }
+      : { title: '这里只属于你', text: '把只留给自己的私人凭据收进这里。它与托管区的空间彼此隔离、各自加密。' };
     return `
       <div class="empty-state" data-testid="empty-state" data-empty-kind="vault">
         ${emptyVaultArt()}
@@ -2066,12 +2066,12 @@
         <div class="detail-empty zone-unavailable-detail" data-testid="zone-unavailable-detail">
           <span class="zone-unavailable-glyph" aria-hidden="true">${icon('shield')}</span>
           <h2>这里暂时打不开，但不是你的问题。</h2>
-          <p>「给零号用」区的托管密钥当前不可用；你随时可以切回私人区继续处理自己的凭据。</p>
+          <p>「托管区」区的托管密钥当前不可用；你随时可以切回私人区继续处理自己的凭据。</p>
           <dl class="zone-facts">
-            <div><dt>给零号用</dt><dd><span class="zone-state-dot is-off"></span>托管密钥不可用</dd></div>
-            <div><dt>我自己用</dt><dd><span class="zone-state-dot is-on"></span>已解锁 · 正常可用</dd></div>
+            <div><dt>托管区</dt><dd><span class="zone-state-dot is-off"></span>托管密钥不可用</dd></div>
+            <div><dt>私人区</dt><dd><span class="zone-state-dot is-on"></span>已解锁 · 正常可用</dd></div>
           </dl>
-          <button type="button" class="btn btn-secondary" data-action="select-category" data-category="self">${icon('user')}<span>切换到「我自己用」</span></button>
+          <button type="button" class="btn btn-secondary" data-action="select-category" data-category="self">${icon('user')}<span>切换到「私人区」</span></button>
         </div>`;
     }
     const emptyVault = getEntries().length === 0;
@@ -2233,7 +2233,7 @@
     const opts = options || {};
     if (!state.unlocked || state.savingEntry) return;
     if (!isZoneAvailable(state.category)) {
-      showToast('给零号用的托管密钥暂不可用，暂时无法在这里新增凭据。', 'info');
+      showToast('托管区的密钥暂不可用，暂时无法在这里新增凭据。', 'info');
       return;
     }
     const previousSelectedId = state.selectedId;
@@ -2258,7 +2258,7 @@
     const opts = options || {};
     if (!state.unlocked || state.savingEntry) return;
     if (!isZoneAvailable(state.category)) {
-      showToast('给零号用的托管密钥暂不可用，暂时无法编辑这里的凭据。', 'info');
+      showToast('托管区的密钥暂不可用，暂时无法编辑这里的凭据。', 'info');
       return;
     }
     const entry = getSelectedEntry();
@@ -2381,7 +2381,7 @@
     const isNew = !editing.id;
     const category = editing.category;
     if (!isZoneAvailable(category)) {
-      entryFormFail('给零号用的托管密钥暂不可用，暂时无法保存到这个区域。', null);
+      entryFormFail('托管区的密钥暂不可用，暂时无法保存到这个区域。', null);
       return;
     }
     const session = state.sessionId;
@@ -2850,20 +2850,20 @@
                     ${pwdInput('change-new-password', 'change-new-password', '新主密码', '≥ 10 个字符', 'new-password', 'key', 'change-toggle-new')}
                     ${pwdInput('change-confirm-password', 'change-confirm-password', '确认新主密码', '再次输入', 'new-password', 'shield', 'change-toggle-confirm')}
                   </div>
-                  <p class="form-inline-hint">${icon('info')}<span>新主密码至少 10 个字符。只更新私人区，不影响给零号用；恢复码继续有效。</span></p>
+                  <p class="form-inline-hint">${icon('info')}<span>新主密码至少 10 个字符。只更新私人区，不影响托管区；恢复码继续有效。</span></p>
                   <div class="form-message" id="change-error" data-testid="change-error" role="alert" hidden></div>
                   <button type="submit" class="btn btn-accent-ghost btn-block" id="change-submit" data-testid="change-submit">
                     <span class="btn-spinner" aria-hidden="true"></span>${icon('key', 'btn-icon-lead')}<span class="btn-label">更新主密码</span>
                   </button>
                 </form>
-                <p class="card-footnote">${icon('info')}<span>修改后，旧的私人区备份仍需使用旧主密码恢复。恢复码继续有效，给零号用区域不受影响。</span></p>
+                <p class="card-footnote">${icon('info')}<span>修改后，旧的私人区备份仍需使用旧主密码恢复。恢复码继续有效，托管区区域不受影响。</span></p>
               </section>
 
               <section class="settings-card about-card" aria-labelledby="about-title">
                 <div class="section-head compact">
                   <div>
                     <p class="overline">ABOUT</p>
-                    <h3 id="about-title">关于 ZERO VAULT</h3>
+                    <h3 id="about-title">关于 KEYCOFFER</h3>
                   </div>
                   <img class="about-logo" src="assets/logo.svg" alt="" width="32" height="32" draggable="false">
                 </div>
@@ -2874,7 +2874,7 @@
                   <div><dt>自动锁定</dt><dd>${escapeHtml(String(minutes))} 分钟无操作</dd></div>
                   <div><dt>自动备份</dt><dd>保留最近 ${retention} 份</dd></div>
                 </dl>
-                <p class="about-crypto">${icon('shield')}<span><span style="font-family: var(--font-mono); color: #bdd3ec;">Argon2id13 · XChaCha20-Poly1305-IETF</span><span>双钥匙独立加密：给零号用由 Windows DPAPI 托管，我自己用只由主密码保护，两边各有独立恢复码。</span></span></p>
+                <p class="about-crypto">${icon('shield')}<span><span style="font-family: var(--font-mono); color: #bdd3ec;">Argon2id13 · XChaCha20-Poly1305-IETF</span><span>双钥匙独立加密：托管区由 Windows DPAPI 托管，私人区只由主密码保护，两边各有独立恢复码。</span></span></p>
               </section>
             </div>
           </div>
@@ -3183,7 +3183,7 @@
           <div class="modal-head-main">
             <span class="modal-icon modal-icon-${isZero ? 'cyan' : 'purple'}" aria-hidden="true">${icon(iconName)}</span>
             <div>
-              <h2 id="restore-title">${isZero ? '恢复零号区备份' : '恢复私人区备份'}</h2>
+              <h2 id="restore-title">${isZero ? '恢复托管区备份' : '恢复私人区备份'}</h2>
               <p>${isZero ? '由 Windows 托管密钥验证，无需输入主密码' : '用备份时期的主密码解锁历史快照'}</p>
             </div>
           </div>
@@ -3201,16 +3201,16 @@
             ${icon('alert')}
             <div>
               ${isZero
-                ? `<strong>零号区备份由托管密钥恢复，无需输入主密码。</strong>
-              <span>恢复前会先为当前零号区自动保存一份安全备份；我自己用区域不会改动。</span>`
+                ? `<strong>托管区备份由托管密钥恢复，无需输入主密码。</strong>
+              <span>恢复前会先为当前托管区自动保存一份安全备份；私人区区域不会改动。</span>`
                 : `<strong>恢复后，私人区主密码将变为该备份对应的主密码。</strong>
-              <span>恢复前会先为当前私人区自动保存安全备份；给零号用区域不会改动。</span>`}
+              <span>恢复前会先为当前私人区自动保存安全备份；托管区区域不会改动。</span>`}
             </div>
           </div>
           ${isZero ? `
           <div class="restore-keyless" data-testid="restore-keyless-note">
             <span class="restore-keyless-icon" aria-hidden="true">${icon('shield')}</span>
-            <div><strong>零号区备份 · 免主密码恢复</strong><span>你的私人区密钥和主密码都不会被读取或改变。</span></div>
+            <div><strong>托管区备份 · 免主密码恢复</strong><span>你的私人区密钥和主密码都不会被读取或改变。</span></div>
           </div>` : `
           <div class="form-field">
             <label class="field-label" for="restore-password">备份的旧主密码</label>
@@ -3347,7 +3347,7 @@
     setCategoryGlobal(state.category);
     renderMain();
     showToast(isZero
-      ? `已恢复零号区备份「${info.fileName}」，私人区未受影响。`
+      ? `已恢复托管区备份「${info.fileName}」，私人区未受影响。`
       : `已恢复私人区备份「${info.fileName}」，当前主密码已更新为备份时的密码。`, 'success', { duration: 5200 });
     const target = $('[data-testid="detail-edit"]') || $('[data-testid="add-entry"]') || $('[data-testid="recovery-kit"]');
     if (target) target.focus({ preventScroll: true });
@@ -3509,7 +3509,7 @@
     const opts = options || {};
     if (!state.unlocked || getModalLayer('delete')) return;
     if (!isZoneAvailable(state.category)) {
-      showToast('给零号用的托管密钥暂不可用，暂时无法删除这里的凭据。', 'info');
+      showToast('托管区的密钥暂不可用，暂时无法删除这里的凭据。', 'info');
       return;
     }
     const entry = getSelectedEntry();
@@ -3544,7 +3544,7 @@
     const target = state.deleteTarget;
     if (!isZoneAvailable(target.category)) {
       const layer = getModalLayer('delete');
-      const message = '给零号用的托管密钥暂不可用，无法删除该区域的凭据。';
+      const message = '托管区的密钥暂不可用，无法删除该区域的凭据。';
       if (layer) setInlineMessage(layer.querySelector('#delete-error'), message, 'error');
       else showToast(message, 'error');
       return;

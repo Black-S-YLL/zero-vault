@@ -1,5 +1,5 @@
 /*
- * ZERO VAULT slim · renderer <-> native host bridge (WebView2 WebMessage)
+ * KEYCOFFER slim · renderer <-> native host bridge (WebView2 WebMessage)
  * ---------------------------------------------------------------------
  * In Electron the renderer talks to the main process through `window.vaultAPI`
  * (see src/preload.js + src/renderer/app.js). In the slim WinForms+WebView2
@@ -11,7 +11,7 @@
  *
  *   Renderer -> Host (request):
  *     { "v": 1, "id": "<unique string>", "method": "<name>", "payload": { ... } }
- *     - method "vault:<name>" is forwarded by the host to ZeroVault.Core
+ *     - method "vault:<name>" is forwarded by the host to KeyCoffer.Core
  *       (VaultService.Invoke("vault:"+name, JSON.stringify(payload))).
  *       Exceptions handled directly by the host:
  *         vault:getStatus      -> raw status object (NOT wrapped in {ok})

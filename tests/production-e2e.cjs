@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /*
- * Production smoke E2E: drives the built release/ZeroVault/ZeroVault.exe (native host + real C# Core)
+ * Production smoke E2E: drives the built release/KeyCoffer/KeyCoffer.exe (native host + real C# Core)
  * in a hidden window through WebView2 CDP, then reads zero-zone data back with the bundled CLI.
  * All real user directories are isolated via env vars; every credential here is fictional test data.
  *
- * Requires: release/ZeroVault (run scripts/package-release.ps1) and `npm install --no-save playwright-core` (or global).
+ * Requires: release/KeyCoffer (run scripts/package-release.ps1) and `npm install --no-save playwright-core` (or global).
  * Usage: node tests/production-e2e.cjs
  */
 'use strict';
@@ -15,11 +15,11 @@ const { spawnSync } = require('child_process');
 const { chromium } = require('playwright-core');
 
 const ROOT = path.resolve(__dirname, '..');
-const EXE = process.env.ZERO_VAULT_EXE || path.join(ROOT, 'release', 'ZeroVault', 'ZeroVault.exe');
-const CLI = process.env.ZERO_VAULT_CLI || path.join(ROOT, 'release', 'ZeroVault', 'cli', 'zerovault.cmd');
+const EXE = process.env.KEYCOFFER_EXE || path.join(ROOT, 'release', 'KeyCoffer', 'KeyCoffer.exe');
+const CLI = process.env.KEYCOFFER_CLI || path.join(ROOT, 'release', 'KeyCoffer', 'cli', 'keycoffer.cmd');
 const RUN_HOST = path.join(ROOT, 'tests', 'ui', 'run-host.ps1');
 const STAMP = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
-const BASE = path.join(ROOT, 'tests', '.artifacts', `prod-e2e-${STAMP}`);
+const BASE = path.join(process.env.KEYCOFFER_E2E_OUT || path.join(ROOT, 'tests', '.artifacts'), `prod-e2e-${STAMP}`);
 const RUN = path.join(BASE, 'run');
 const DATA = path.join(RUN, 'data');
 const BACKUPS = path.join(RUN, 'backup');
@@ -32,8 +32,8 @@ const P1 = 'Prod-Vault-Master-P1!2026';
 const P2 = 'Prod-Vault-Master-P2!2026';
 const Z1 = { title: '星图演示邮箱', username: 'zero_demo@example.invalid', password: 'Demo#Zero-P1-2026x', url: 'https://zero.demo.invalid', notes: '仅E2E测试的虚构凭据' };
 const Z1_EDIT = '星图演示邮箱·已编辑';
-const Z2 = { title: '零号临时凭据', username: 'zero_temp', password: 'Demo#Zero-Del-2026x', url: '', notes: '' };
-const Z3 = { title: '零号回滚项', username: 'zero_backup', password: 'Demo#Zero-Rb-2026x', url: '', notes: '' };
+const Z2 = { title: '托管区临时凭据', username: 'zero_temp', password: 'Demo#Zero-Del-2026x', url: '', notes: '' };
+const Z3 = { title: '托管区回滚项', username: 'zero_backup', password: 'Demo#Zero-Rb-2026x', url: '', notes: '' };
 const S1 = { title: '我的私人邮箱', username: 'self.demo@example.invalid', password: 'Demo#Self-P1-2026x', url: 'https://mail.demo.invalid', notes: '仅E2E测试的虚构凭据' };
 const S1_EDIT = '我的私人邮箱·已编辑';
 const S1_TEMP = '我的私人邮箱·临时改动';
@@ -140,9 +140,9 @@ async function connectHost() {
   for (let i = 0; i < 100 && !page; i++) {
     try {
       const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
-      if (list.some((t) => t.type === 'page' && /zerovault\.local/.test(t.url || ''))) {
+      if (list.some((t) => t.type === 'page' && /keycoffer\.local/.test(t.url || ''))) {
         browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`, { timeout: 20000 });
-        page = browser.contexts()[0].pages().find((p) => /zerovault\.local/.test(p.url()));
+        page = browser.contexts()[0].pages().find((p) => /keycoffer\.local/.test(p.url()));
       }
     } catch (_e) {}
     if (!page) await sleep(300);
@@ -158,7 +158,7 @@ function waitExit(timeoutMs) {
   return false;
 }
 function runCli(args) {
-  const env = { ...process.env, ZERO_VAULT_DATA_DIR: DATA, ZERO_VAULT_BACKUP_DIR: BACKUPS };
+  const env = { ...process.env, KEYCOFFER_DATA_DIR: DATA, KEYCOFFER_BACKUP_DIR: BACKUPS };
   const r = spawnSync('cmd.exe', ['/d', '/s', '/c', `"${CLI}" ${args.join(' ')}`], { env, encoding: 'utf8', timeout: 30000, windowsHide: true, windowsVerbatimArguments: true });
   const lines = (r.stdout || '').trim().split(/\r?\n/).filter(Boolean);
   if (r.status !== 0 || lines.length !== 1) throw new Error(`CLI ${args[0]} unexpected status=${r.status} lines=${lines.length}`);
@@ -176,7 +176,7 @@ function probeWindowIcons() {
   let codeDigests = [];
   try {
     if (!fs.existsSync(EXE)) throw new Error('missing release exe: ' + EXE);
-    console.log(`ZERO VAULT E2E dir=${BASE} exe=${EXE}`);
+    console.log(`KEYCOFFER E2E dir=${BASE} exe=${EXE}`);
     startHost();
     await connectHost();
     await win.waitForSelector('#setup-password', { state: 'visible', timeout: 25000 });
@@ -186,13 +186,14 @@ function probeWindowIcons() {
     const st0 = await win.evaluate(() => window.vaultAPI.getStatus());
     check('1.1 发布版隐藏启动、真实 Core 初始未初始化且锁定', st0 && st0.initialized === false && st0.locked === true, JSON.stringify({ initialized: st0.initialized, locked: st0.locked }));
     check('1.2 页面进程无 require/process/module 且非预览模式', surface.requireType === 'undefined' && surface.processType === 'undefined' && surface.moduleType === 'undefined' && !surface.text.includes('预览模式'));
-    check('1.3 真实 Core 版本 4.0.1、临时备份目录 env 生效', st0.version === '4.0.1' && path.resolve(st0.backupDir).toLowerCase() === path.resolve(BACKUPS).toLowerCase(), 'version=' + st0.version);
+    check('1.3 真实 Core 版本 5.0.0、临时备份目录 env 生效', st0.version === '5.0.0' && path.resolve(st0.backupDir).toLowerCase() === path.resolve(BACKUPS).toLowerCase(), 'version=' + st0.version);
     check('1.4 真实 Core 的恢复码/备份/改密等桥接 API 齐全', ['setup', 'unlock', 'lock', 'ackRecovery', 'addEntry', 'updateEntry', 'deleteEntry', 'backupNow', 'listBackups', 'restoreBackup', 'changeMasterPassword', 'resetSelfPassword', 'chooseBackupDir', 'resetBackupDir', 'copyTransient', 'onLocked'].every((k) => surface.apiKeys.includes(k)));
     const iconProbe = probeWindowIcons();
     const exeIcon = iconProbe.exeIcon || {}, winIcon = iconProbe.window || {};
-    const brightLock = (px) => Array.isArray(px) && px.length === 4 && px[0] === 255 && px[1] >= 180 && px[2] >= 230 && px[3] >= 230;
-    check('1.5 可执行文件内嵌 9 个 RT_ICON + 1 组 RT_GROUP_ICON，关联图标为青色钥匙孔（中心亮、圆角透明）', iconProbe.resources.icons === 9 && iconProbe.resources.groups === 1 && exeIcon.width === 32 && brightLock(exeIcon.center) && exeIcon.corner[0] === 0, JSON.stringify({ resources: iconProbe.resources, exeIcon }));
-    check('1.6 运行中宿主窗口已设置自定义大/小图标：WM_GETICON 返回非空句柄且中心为青色钥匙孔', Boolean(winIcon.big && winIcon.small) && String(winIcon.title || '').includes('ZERO VAULT') && winIcon.big.width >= 32 && winIcon.small.width >= 16 && brightLock(winIcon.big.center) && winIcon.small.center[0] === 255 && winIcon.small.center[1] >= 120 && winIcon.small.center[2] >= 180, JSON.stringify(winIcon));
+    const darkKeyhole = (px) => Array.isArray(px) && px.length === 4 && px[0] === 255 && px[1] < 40 && px[2] < 60 && px[3] < 100;
+    const brightCoffer = (px) => Array.isArray(px) && px.length === 4 && px[0] === 255 && px[1] >= 40 && px[2] >= 110 && px[3] >= 180;
+    check('1.5 可执行文件内嵌 9 个 RT_ICON + 1 组 RT_GROUP_ICON，关联图标为钥匣：青色匣体+深色钥匙孔+透明圆角', iconProbe.resources.icons === 9 && iconProbe.resources.groups === 1 && exeIcon.width === 32 && brightCoffer(exeIcon.body) && darkKeyhole(exeIcon.keyhole) && exeIcon.corner[0] === 0, JSON.stringify({ resources: iconProbe.resources, exeIcon }));
+    check('1.6 运行中宿主窗口已设置钥匣大/小图标：WM_GETICON 返回非空句柄且样本像素符合青色匣体+深色钥匙孔', Boolean(winIcon.big && winIcon.small) && String(winIcon.title || '').includes('KEYCOFFER') && winIcon.big.width >= 32 && winIcon.small.width >= 16 && brightCoffer(winIcon.big.body) && darkKeyhole(winIcon.big.keyhole) && brightCoffer(winIcon.small.body) && darkKeyhole(winIcon.small.keyhole) && winIcon.big.corner[0] <= 4 && winIcon.small.corner[0] <= 4, JSON.stringify(winIcon));
 
     // 2. Setup + one-time recovery kit + initial backups
     await $('setup-password').fill(P1); await $('setup-confirm').fill(P1); await $('setup-submit').click();
@@ -204,7 +205,7 @@ function probeWindowIcons() {
     codeDigests = [codes.z, codes.s, zClean, sClean, zClean.toLowerCase(), sClean.toLowerCase()].filter(Boolean);
     check('2.2 未勾选已保存时继续按钮禁用', await $('recovery-continue').isDisabled());
     await win.evaluate(() => { for (const id of ['recovery-zero-code', 'recovery-self-code']) { const el = document.querySelector(`[data-testid="${id}"]`); if (el) el.textContent = '••••-••••-••••-••••-••••-••••-••••-••••'; } });
-    await shot('real-v4-recovery-kit-masked.png');
+    await shot('real-v5-recovery-kit-masked.png');
     await $('recovery-saved').check(); await $('recovery-continue').click();
     await expectUnlocked();
     let r = await expectRetention();
@@ -213,7 +214,7 @@ function probeWindowIcons() {
     check('2.4 解锁态 getStatus 反映真实 Core', stUnlocked.initialized === true && stUnlocked.locked === false);
 
     // 3. zero zone CRUD + retention 3
-    check('3.1 初始进入零号分类', (await $('category-zero').getAttribute('aria-pressed')) === 'true');
+    check('3.1 初始进入托管区分类', (await $('category-zero').getAttribute('aria-pressed')) === 'true');
     await addEntry(Z1); await addEntry(Z2); await editTitle(Z1.title, Z1_EDIT);
     await waitRowTitles([Z1_EDIT, Z2.title], 'zero 新增+编辑');
     r = await expectRetention();
@@ -226,7 +227,7 @@ function probeWindowIcons() {
     await waitNoToast();
     const geo = await win.evaluate(() => { const p = document.querySelector('.detail-panel'); const t = document.querySelector('[data-testid="detail-title"]'); const rect = p ? p.getBoundingClientRect() : null; return { scrollLeft: p ? p.scrollLeft : -1, vw: window.innerWidth, vh: window.innerHeight, right: rect ? rect.right : -1, title: t ? t.innerText : '' }; });
     check('3.4 真实 WebView2 1240×800 三栏完整、详情无横向偏移', geo.vw === 1240 && geo.vh === 800 && geo.scrollLeft === 0 && geo.right <= geo.vw && geo.title === Z1_EDIT, JSON.stringify(geo));
-    await shot('real-v4-zero-main.png');
+    await shot('real-v5-zero-main.png');
 
     // 4. self zone independent CRUD/backups
     await switchCategory('self'); await waitRowTitles([], 'self 初始为空');
@@ -236,7 +237,7 @@ function probeWindowIcons() {
     r = await expectRetention();
     check('4.1 self 增改独立轮转：zero=3、self=3，互不影响', r.z === 3 && r.s === 3);
     await waitNoToast();
-    await shot('real-v4-self-main.png');
+    await shot('real-v5-self-main.png');
     await switchCategory('zero'); await waitRowTitles([Z1_EDIT], 'zero 不受 self 影响');
     await switchCategory('self');
 
@@ -244,10 +245,10 @@ function probeWindowIcons() {
     await openSettings();
     const rows = await win.locator('[data-testid="backup-row"]').evaluateAll((els) => els.map((el) => ({ id: el.getAttribute('data-backup-id'), category: el.getAttribute('data-backup-category') })));
     const modalText = await $('settings-modal').innerText();
-    check('5.1 设置显示两区徽章共 6 行、最近 3 份与 v4.0.1', rows.length === 6 && rows.some((x) => x.category === 'zero') && rows.some((x) => x.category === 'self') && rows.every((x) => x.category === x.id.split(':')[0]) && modalText.includes('最近 3 份') && modalText.includes('v4.0.1'), `rows=${rows.length}`);
+    check('5.1 设置显示两区徽章共 6 行、最近 3 份与 v5.0.0', rows.length === 6 && rows.some((x) => x.category === 'zero') && rows.some((x) => x.category === 'self') && rows.every((x) => x.category === x.id.split(':')[0]) && modalText.includes('最近 3 份') && modalText.includes('v5.0.0'), `rows=${rows.length}`);
     check('5.2 设置含更改/恢复默认备份目录入口（原生选择器本轮不点击以防离屏弹窗）', (await $('choose-backup-dir').count()) === 1 && (await $('reset-backup-dir').count()) === 1);
     await waitNoToast();
-    await shot('real-v4-settings.png');
+    await shot('real-v5-settings.png');
     await $('backup-now').click(); await expectToast('已创建新的加密备份');
     await waitUntil(async () => (await win.locator('[data-testid="backup-row"]').count()) === 6, '立即备份后仍 6 行', 20000);
     r = await expectRetention(); check('5.3 立即备份后磁盘/UI 仍各封顶 3 份', r.z === 3 && r.s === 3 && r.b.length === 6);
@@ -274,7 +275,7 @@ function probeWindowIcons() {
     const zrow = backupRow(zeroTargetId); check('7.2 能定位到改密前的 zero 旧备份行', (await zrow.count()) === 1);
     await zrow.locator('[data-action="restore-open"]').click(); await expectVisible('restore-keyless-note');
     check('7.3 zero 恢复弹窗不要求旧主密码（DPAPI 托管免密）', (await $('restore-backup-old-password').count()) === 0);
-    await $('restore-submit').click(); await expectToast('已恢复零号区备份', 40000); await expectHidden('settings-modal');
+    await $('restore-submit').click(); await expectToast('已恢复托管区备份', 40000); await expectHidden('settings-modal');
     r = await expectRetention(); check('7.4 zero 免密恢复成功，轮转仍各 3 份', r.z === 3 && r.s === 3);
     await waitRowTitles([Z1_EDIT], 'zero 回到旧快照，回滚项消失');
     await switchCategory('self'); await waitRowTitles([S1_EDIT], 'zero 恢复不影响 self');
@@ -298,7 +299,7 @@ function probeWindowIcons() {
     await waitRowTitles([Z1_EDIT], '恢复后当前主密码回退为 P1，zero 可解');
     await switchCategory('self'); await waitRowTitles([S1_EDIT], 'P1 也可解 self');
     const stRestored = await win.evaluate(() => window.vaultAPI.getStatus());
-    check('8.5 恢复后真实 Core 报告两区已初始化、已解锁且版本 4.0.1', Boolean(stRestored) && stRestored.initialized === true && stRestored.locked === false && stRestored.version === '4.0.1', JSON.stringify({ initialized: stRestored && stRestored.initialized, locked: stRestored && stRestored.locked, version: stRestored && stRestored.version }));
+    check('8.5 恢复后真实 Core 报告两区已初始化、已解锁且版本 5.0.0', Boolean(stRestored) && stRestored.initialized === true && stRestored.locked === false && stRestored.version === '5.0.0', JSON.stringify({ initialized: stRestored && stRestored.initialized, locked: stRestored && stRestored.locked, version: stRestored && stRestored.version }));
 
     // 9. Close gracefully, then verify persisted files through packaged native CLI wrapper
     check('9.1 全程页面无 console error / 未捕获异常', consoleErrors.length === 0, consoleErrors.slice(0, 2).join(' | '));
@@ -313,9 +314,9 @@ function probeWindowIcons() {
     const cliBackups = runCli(['list-backups']);
     const listText = JSON.stringify(cliList);
     const backupText = JSON.stringify(cliBackups);
-    check('9.4 发布包 cli\\zerovault.cmd 单行 JSON：status 报告 initialized/keyAvailable/1 条 zero 凭据', cliStatus.ok === true && cliStatus.data && cliStatus.data.initialized === true && cliStatus.data.keyAvailable === true && cliStatus.data.entryCount === 1, JSON.stringify({ ok: cliStatus.ok, initialized: cliStatus.data && cliStatus.data.initialized, keyAvailable: cliStatus.data && cliStatus.data.keyAvailable, entryCount: cliStatus.data && cliStatus.data.entryCount }));
+    check('9.4 发布包 cli\\keycoffer.cmd 单行 JSON：status 报告 initialized/keyAvailable/1 条 zero 凭据', cliStatus.ok === true && cliStatus.data && cliStatus.data.initialized === true && cliStatus.data.keyAvailable === true && cliStatus.data.entryCount === 1, JSON.stringify({ ok: cliStatus.ok, initialized: cliStatus.data && cliStatus.data.initialized, keyAvailable: cliStatus.data && cliStatus.data.keyAvailable, entryCount: cliStatus.data && cliStatus.data.entryCount }));
     check('9.5 CLI list 读回原生 UI 写入的 zero 条目，且不包含 self 条目', cliList.ok === true && listText.includes(Z1_EDIT) && !listText.includes(S1_EDIT));
-    check('9.6 CLI list-backups 只见 zero 区 3 份备份（绝不读取 self 备份）', cliBackups.ok === true && /zerovault-/.test(backupText) && !/"category"\s*:\s*"self"/.test(backupText), `ok=${cliBackups.ok}`);
+    check('9.6 CLI list-backups 只见 zero 区 3 份备份（绝不读取 self 备份）', cliBackups.ok === true && /keycoffer-/.test(backupText) && !/"category"\s*:\s*"self"/.test(backupText), `ok=${cliBackups.ok}`);
 
     // 10. Plaintext scan of isolated data/backup dirs (including old rotated snapshot? only retained files + data)
     const secrets = [P1, P2, Z1.password, Z2.password, Z3.password, S1.password, Z1.title, Z1_EDIT, S1.title, S1_EDIT, S1_TEMP, ...codeDigests];
@@ -327,12 +328,12 @@ function probeWindowIcons() {
     const vZero = JSON.parse(fs.readFileSync(path.join(DATA, 'vault-zero.json'), 'utf8'));
     const vSelf = JSON.parse(fs.readFileSync(path.join(DATA, 'vault-self.json'), 'utf8'));
     const zkp = vZero.keyProtection || {}, skp = vSelf.keyProtection || {};
-    check('10.2 两区 vault 为独立 v2 密文外壳，zero 仅托管 type=agent，self=password+Argon2id+XChaCha20', vZero.format === 'zerovault.vault' && vSelf.format === 'zerovault.vault' && vZero.version === 2 && vSelf.version === 2 && vZero.category === 'zero' && vSelf.category === 'self' && zkp.type === 'agent' && Object.keys(zkp).length === 1 && skp.type === 'password' && skp.kdf && skp.kdf.algorithm === 'argon2id13' && skp.kdf.opslimit === 3 && skp.kdf.memlimit === 67108864 && skp.wrap && skp.wrap.algorithm === 'xchacha20poly1305-ietf', `zero=${zkp.type} self=${skp.type}/${skp.kdf && skp.kdf.algorithm}`);
+    check('10.2 两区 vault 为独立 v2 密文外壳，zero 仅托管 type=agent，self=password+Argon2id+XChaCha20', vZero.format === 'keycoffer.vault' && vSelf.format === 'keycoffer.vault' && vZero.version === 2 && vSelf.version === 2 && vZero.category === 'zero' && vSelf.category === 'self' && zkp.type === 'agent' && Object.keys(zkp).length === 1 && skp.type === 'password' && skp.kdf && skp.kdf.algorithm === 'argon2id13' && skp.kdf.opslimit === 3 && skp.kdf.memlimit === 67108864 && skp.wrap && skp.wrap.algorithm === 'xchacha20poly1305-ietf', `zero=${zkp.type} self=${skp.type}/${skp.kdf && skp.kdf.algorithm}`);
     const zNames = new Set(zvb(path.join(BACKUPS, 'zero')).map((p) => path.basename(p)));
     const sNames = new Set(zvb(path.join(BACKUPS, 'self')).map((p) => path.basename(p)));
     check('10.3 两区备份目录各自独立存放 3 份 .zvb，无混放', zNames.size === 3 && sNames.size === 3 && [...zNames].every((n) => !sNames.has(n)));
   } catch (e) {
-    check('ZERO VAULT E2E 未捕获异常', false, (e && e.message) || String(e));
+    check('KEYCOFFER E2E 未捕获异常', false, (e && e.message) || String(e));
     console.error(e && e.stack ? e.stack : e);
   } finally {
     try { if (browser) await browser.close(); } catch (_e) {}
@@ -341,6 +342,6 @@ function probeWindowIcons() {
   const failed = results.filter((x) => !x.pass);
   const report = { when: new Date().toISOString(), exe: EXE, cli: CLI, total: results.length, passed: results.length - failed.length, failed: failed.length, consoleErrors, screenshots, results };
   fs.writeFileSync(path.join(BASE, 'report.json'), JSON.stringify(report, null, 2));
-  console.log(`===== ZERO VAULT E2E total=${results.length} passed=${results.length - failed.length} failed=${failed.length} consoleErrors=${consoleErrors.length} =====`);
+  console.log(`===== KEYCOFFER E2E total=${results.length} passed=${results.length - failed.length} failed=${failed.length} consoleErrors=${consoleErrors.length} =====`);
   process.exit(failed.length || consoleErrors.length ? 1 : 0);
 })();

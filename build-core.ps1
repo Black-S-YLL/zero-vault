@@ -1,6 +1,6 @@
-# ZERO VAULT Slim - Core/CLI build script (Roslyn csc.exe + .NET Framework 4.8 system assemblies)
+# KEYCOFFER Slim - Core/CLI build script (Roslyn csc.exe + .NET Framework 4.8 system assemblies)
 # Usage: powershell.exe -NoProfile -ExecutionPolicy Bypass -File build-core.ps1
-# Output: build\ZeroVault.Core.dll, zvcli.exe, Newtonsoft.Json.dll, libsodium.dll
+# Output: build\KeyCoffer.Core.dll, kccli.exe, Newtonsoft.Json.dll, libsodium.dll
 # ASCII only on purpose: Windows PowerShell 5.1 reads BOM-less scripts as ANSI.
 $ErrorActionPreference = 'Stop'
 $Slim = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -29,17 +29,17 @@ $commonRefs = @(
 )
 
 $coreArgs = @('/nologo', '/noconfig', '/nostdlib+', '/target:library', '/platform:anycpu', '/optimize+', '/langversion:latest', '/warn:4') +
-    @("/out:$Out\ZeroVault.Core.dll") + $commonRefs + $coreFiles
-Write-Host "[build-core] compiling ZeroVault.Core.dll ($($coreFiles.Count) files)"
+    @("/out:$Out\KeyCoffer.Core.dll") + $commonRefs + $coreFiles
+Write-Host "[build-core] compiling KeyCoffer.Core.dll ($($coreFiles.Count) files)"
 & $Csc @coreArgs
-if ($LASTEXITCODE -ne 0) { throw "ZeroVault.Core.dll build failed (exit $LASTEXITCODE)" }
+if ($LASTEXITCODE -ne 0) { throw "KeyCoffer.Core.dll build failed (exit $LASTEXITCODE)" }
 
 $cliFiles = @(Get-ChildItem -LiteralPath $CliSrc -Filter '*.cs' | Sort-Object Name | ForEach-Object { $_.FullName })
 $cliArgs = @('/nologo', '/noconfig', '/nostdlib+', '/target:exe', '/platform:anycpu', '/optimize+', '/langversion:latest', '/warn:4') +
-    @("/out:$Out\zvcli.exe") + $commonRefs + @("/r:$Out\ZeroVault.Core.dll", "/r:$Fx\System.Xml.dll") + $cliFiles
-Write-Host "[build-core] compiling zvcli.exe ($($cliFiles.Count) files)"
+    @("/out:$Out\kccli.exe") + $commonRefs + @("/r:$Out\KeyCoffer.Core.dll", "/r:$Fx\System.Xml.dll") + $cliFiles
+Write-Host "[build-core] compiling kccli.exe ($($cliFiles.Count) files)"
 & $Csc @cliArgs
-if ($LASTEXITCODE -ne 0) { throw "zvcli.exe build failed (exit $LASTEXITCODE)" }
+if ($LASTEXITCODE -ne 0) { throw "kccli.exe build failed (exit $LASTEXITCODE)" }
 
 Copy-Item -LiteralPath $Newtonsoft -Destination (Join-Path $Out 'Newtonsoft.Json.dll') -Force
 Copy-Item -LiteralPath $Sodium -Destination (Join-Path $Out 'libsodium.dll') -Force

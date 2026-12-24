@@ -5,7 +5,7 @@ using System.Globalization;
 using System.Text;
 using Newtonsoft.Json.Linq;
 
-namespace ZeroVault.Core
+namespace KeyCoffer.Core
 {
     internal sealed class EntryChanges
     {

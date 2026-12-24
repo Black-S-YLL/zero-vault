@@ -2,7 +2,7 @@ using System;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace ZeroVault.Core
+namespace KeyCoffer.Core
 {
     /// <summary>Windows DPAPI（CurrentUser）保护器；与 Node dpapi.js 的 Base64 文本契约一致。</summary>
     internal interface IAgentKeyProtector

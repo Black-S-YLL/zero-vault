@@ -4,7 +4,7 @@ Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
-public static class ZvIconProbe {
+public static class KcIconProbe {
   [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
   public static extern IntPtr LoadLibraryEx(string path, IntPtr hFile, uint flags);
   [DllImport("kernel32.dll", SetLastError=true)]
@@ -50,11 +50,18 @@ function Describe-Bitmap([System.Drawing.Bitmap]$bmp) {
   $cx = [int][Math]::Floor($bmp.Width / 2)
   $cy = [int][Math]::Floor($bmp.Height / 2)
   $c = $bmp.GetPixel($cx, $cy)
+  $ky = [int][Math]::Floor($bmp.Height * 0.605)
+  $k = $bmp.GetPixel($cx, $ky)
+  $bx = [int][Math]::Floor($bmp.Width * 0.375)
+  $by = [int][Math]::Floor($bmp.Height * 0.695)
+  $body = $bmp.GetPixel($bx, $by)
   $corner = $bmp.GetPixel(0, 0)
   return [ordered]@{
     width = $bmp.Width
     height = $bmp.Height
     center = @($c.A, $c.R, $c.G, $c.B)
+    keyhole = @($k.A, $k.R, $k.G, $k.B)
+    body = @($body.A, $body.R, $body.G, $body.B)
     corner = @($corner.A, $corner.R, $corner.G, $corner.B)
   }
 }
@@ -66,25 +73,25 @@ function Describe-Handle([IntPtr]$handle) {
 }
 
 $exePath = (Resolve-Path -LiteralPath $Exe).Path
-$rtIcon = [ZvIconProbe]::CountResources($exePath, 3)
-$rtGroup = [ZvIconProbe]::CountResources($exePath, 14)
+$rtIcon = [KcIconProbe]::CountResources($exePath, 3)
+$rtGroup = [KcIconProbe]::CountResources($exePath, 14)
 $assoc = [System.Drawing.Icon]::ExtractAssociatedIcon($exePath)
 $assocDesc = $null
 if ($null -ne $assoc) { $ab = $assoc.ToBitmap(); try { $assocDesc = Describe-Bitmap $ab } finally { $ab.Dispose(); $assoc.Dispose() } }
 
 $proc = Get-Process -Id $ProcessId -ErrorAction Stop
 $hwnd = $proc.MainWindowHandle
-if ($hwnd -eq [IntPtr]::Zero) { $hwnd = [ZvIconProbe]::FindWindow($ProcessId, 'ZERO VAULT') }
-if ($hwnd -eq [IntPtr]::Zero) { throw 'no ZERO VAULT top-level window found for pid' }
-$big = [ZvIconProbe]::SendMessage($hwnd, 0x007F, [IntPtr]1, [IntPtr]::Zero)
-$small = [ZvIconProbe]::SendMessage($hwnd, 0x007F, [IntPtr]0, [IntPtr]::Zero)
+if ($hwnd -eq [IntPtr]::Zero) { $hwnd = [KcIconProbe]::FindWindow($ProcessId, 'KEYCOFFER') }
+if ($hwnd -eq [IntPtr]::Zero) { throw 'no KEYCOFFER top-level window found for pid' }
+$big = [KcIconProbe]::SendMessage($hwnd, 0x007F, [IntPtr]1, [IntPtr]::Zero)
+$small = [KcIconProbe]::SendMessage($hwnd, 0x007F, [IntPtr]0, [IntPtr]::Zero)
 $result = [ordered]@{
   exe = $exePath
   resources = [ordered]@{ icons = $rtIcon; groups = $rtGroup }
   exeIcon = $assocDesc
   window = [ordered]@{
     handle = $hwnd.ToInt64()
-    title = [ZvIconProbe]::Title($hwnd)
+    title = [KcIconProbe]::Title($hwnd)
     big = Describe-Handle $big
     small = Describe-Handle $small
   }

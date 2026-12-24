@@ -3,7 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 
-namespace ZeroVault.App
+namespace KeyCoffer.App
 {
     /// <summary>
     /// 极简运行日志。只允许写事件名、方法名、错误码/异常类型；绝不写请求载荷、密码、明文、剪贴板内容。

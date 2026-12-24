@@ -1,9 +1,9 @@
 {
-  "name": "zero-vault-e2e",
-  "version": "4.0.1",
+  "name": "keycoffer-e2e",
+  "version": "5.0.0",
   "private": true,
   "license": "MIT",
-  "description": "Development-only harness for ZERO VAULT production E2E checks",
+  "description": "Development-only harness for KEYCOFFER production E2E checks",
   "scripts": {
     "test:e2e": "node tests/production-e2e.cjs"
   },

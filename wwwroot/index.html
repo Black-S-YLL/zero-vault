@@ -5,14 +5,14 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>ZERO VAULT · 零号密钥库</title>
+  <title>KEYCOFFER · 钥匣</title>
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script src="bridge.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
-  <!-- Local icon sprite. All icons are original geometry drawn for ZERO VAULT. -->
+  <!-- Local icon sprite. All icons are original geometry drawn for KEYCOFFER. -->
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
     <symbol id="i-shield" viewBox="0 0 24 24">
       <path d="M12 3l7 3v5.5c0 4.6-2.9 8-7 9.8-4.1-1.8-7-5.2-7-9.8V6l7-3z"/>
@@ -152,9 +152,9 @@
   <header class="titlebar" id="titlebar">
     <div class="titlebar-brand">
       <img class="titlebar-logo" src="assets/logo.svg" alt="" width="24" height="24" draggable="false">
-      <span class="titlebar-wordmark">ZERO VAULT</span>
+      <span class="titlebar-wordmark">KEYCOFFER</span>
       <span class="titlebar-divider" aria-hidden="true"></span>
-      <span class="titlebar-cn">零号密钥库</span>
+      <span class="titlebar-cn">钥匣</span>
     </div>
     <div class="titlebar-status" id="titlebar-status" data-tone="idle">
       <span class="status-orbit" aria-hidden="true"></span>
@@ -179,7 +179,7 @@
         <img src="assets/logo.svg" alt="" width="52" height="52">
         <span class="boot-ring" aria-hidden="true"></span>
       </div>
-      <p class="boot-title">ZERO VAULT</p>
+      <p class="boot-title">KEYCOFFER</p>
       <p class="boot-text" id="boot-text">正在准备安全空间…</p>
     </section>
 
@@ -191,7 +191,7 @@
             <span>LOCAL-FIRST · ZERO-KNOWLEDGE</span>
           </div>
           <h1>你的秘密，<br><span class="title-gradient">只属于这台机器。</span></h1>
-          <p class="hero-lead">一台离线运行的私人密钥库。给零号与自己的两份加密空间，各自拥有一把独立的恢复钥匙。</p>
+          <p class="hero-lead">一台离线运行的私人密钥库。托管区与私人区两份加密空间，各自拥有一把独立的恢复钥匙。</p>
           <div class="hero-badges" aria-label="安全特性">
             <span class="tech-badge"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-offline"></use></svg>LOCAL ONLY</span>
             <span class="tech-badge">Argon2id</span>
@@ -357,8 +357,8 @@
           <button type="button" class="category-card category-zero is-active" id="category-zero" data-action="select-category" data-category="zero" data-testid="category-zero" aria-pressed="true">
             <span class="category-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg></span>
             <span class="category-copy">
-              <span class="category-top"><span class="category-name">给零号用</span><span class="category-code">ZERO</span></span>
-              <span class="category-desc">愿意交给零号的凭据</span>
+              <span class="category-top"><span class="category-name">托管区</span><span class="category-code">ZERO</span></span>
+              <span class="category-desc">愿意交托管区的凭据</span>
             </span>
             <span class="category-count" id="count-zero">0</span>
             <span class="category-indicator" aria-hidden="true"></span>
@@ -366,7 +366,7 @@
           <button type="button" class="category-card category-self" id="category-self" data-action="select-category" data-category="self" data-testid="category-self" aria-pressed="false">
             <span class="category-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg></span>
             <span class="category-copy">
-              <span class="category-top"><span class="category-name">我自己用</span><span class="category-code">SELF</span></span>
+              <span class="category-top"><span class="category-name">私人区</span><span class="category-code">SELF</span></span>
               <span class="category-desc">只留给自己的私人保管箱</span>
             </span>
             <span class="category-count" id="count-self">0</span>
@@ -413,7 +413,7 @@
           </button>
         </div>
         <div class="sidebar-foot">
-          <span>ZERO VAULT</span>
+          <span>KEYCOFFER</span>
           <span class="foot-dot" aria-hidden="true"></span>
           <span id="sidebar-version">v3.0.0</span>
           <span class="foot-dot" aria-hidden="true"></span>
@@ -426,7 +426,7 @@
           <div class="list-heading">
             <div>
               <p class="overline">CREDENTIALS</p>
-              <h2 id="list-title">给零号用</h2>
+              <h2 id="list-title">托管区</h2>
             </div>
             <span class="count-pill" id="list-count" aria-label="当前列表数量">0</span>
           </div>

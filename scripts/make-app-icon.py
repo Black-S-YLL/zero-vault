@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Generate the ZERO VAULT application icon (Windows ICO + PNG).
+"""Generate the KEYCOFFER (钥匣) application icon (Windows ICO + PNG).
 
-Redrawn for the v4.0.1 taskbar fix: the old artwork was too busy at 16-32 px.
-This version keeps the brand's midnight tile, cyan -> violet ring and keyhole,
-but uses a bolder silhouette, a warmer two-tone tile and a full multi-size ICO
-(16, 20, 24, 32, 40, 48, 64, 128, 256) so Windows taskbar / Explorer / Alt+Tab
-all pick a native resolution instead of a blurry scaled bitmap.
+The mark is a luminous, compact coffer (chest) with a bold keyhole cutout on
+a midnight aurora tile. Deliberately simple silhouette: it stays readable at
+16-24 px in the Windows taskbar and Explorer, while the full-resolution master
+keeps soft gradients and glass-like rim light.
 
 Requires: Pillow + numpy.  Usage: python scripts/make-app-icon.py
 """
@@ -29,7 +28,7 @@ def rgb(hex_color):
 
 
 def stops(t, colors):
-    """Piecewise-linear multi-stop gradient. t, colors normalized."""
+    """Piecewise-linear multi-stop gradient. t and colors normalized."""
     out = np.zeros(t.shape + (3,), dtype=np.float32)
     for i in range(len(colors) - 1):
         p0, c0 = colors[i]
@@ -47,18 +46,8 @@ def radial_glow(cx, cy, radius, power=2.0):
     return np.clip(1.0 - d, 0.0, 1.0) ** power
 
 
-def ellipse_mask(cx, cy, rx, ry=None):
-    if ry is None:
-        ry = rx
-    m = Image.new("L", (S, S), 0)
-    ImageDraw.Draw(m).ellipse(
-        ((cx - rx) * S, (cy - ry) * S, (cx + rx) * S, (cy + ry) * S), fill=255
-    )
-    return m
-
-
 def composite_color_alpha(canvas, color_rgb, alpha_float):
-    """Alpha-over a pure color/gradient (premultiplied float) onto RGBA canvas."""
+    """Alpha-over a pure color/gradient (float) onto an RGBA canvas."""
     alpha = np.clip(alpha_float, 0.0, 1.0)[..., None]
     color = np.asarray(color_rgb, dtype=np.float32)
     if color.ndim == 1:
@@ -67,10 +56,21 @@ def composite_color_alpha(canvas, color_rgb, alpha_float):
     return Image.alpha_composite(canvas, Image.fromarray(layer, "RGBA"))
 
 
-# ------------------------------------------------------------------ build layers
+def heart_mask():
+    """Combined coffer silhouette (lid + body) for glow and shading."""
+    m = Image.new("L", (S, S), 0)
+    d = ImageDraw.Draw(m)
+    # lid: rounded shoulders, squared lower corners
+    d.rounded_rectangle((0.218 * S, 0.252 * S, 0.782 * S, 0.565 * S), radius=0.128 * S, fill=255)
+    d.rectangle((0.218 * S, 0.40 * S, 0.782 * S, 0.502 * S), fill=255)
+    # body
+    d.rounded_rectangle((0.262 * S, 0.528 * S, 0.738 * S, 0.748 * S), radius=0.055 * S, fill=255)
+    return m
+
+
+# ------------------------------------------------------------------ tile
 canvas = Image.new("RGBA", (S, S), (0, 0, 0, 0))
 
-# Rounded tile mask (a little larger than old icons so the taskbar silhouette reads well).
 margin, radius = 0.045, 0.215
 tile_mask_img = Image.new("L", (S, S), 0)
 ImageDraw.Draw(tile_mask_img).rounded_rectangle(
@@ -78,119 +78,142 @@ ImageDraw.Draw(tile_mask_img).rounded_rectangle(
 )
 tile = np.asarray(tile_mask_img, dtype=np.float32) / 255.0
 
-# Midnight aurora tile: richer teal top-left -> navy centre -> violet bottom-right.
-t = np.clip((0.58 * X + 0.42 * Y - 0.06) / 0.88, 0, 1)
+# Midnight aurora tile: deep teal top-left -> navy centre -> violet bottom-right.
+t = np.clip((0.58 * X + 0.42 * Y - 0.05) / 0.9, 0, 1)
 bg = stops(t, [
-    (0.00, rgb("#0B5C72")),
-    (0.30, rgb("#0B3550")),
-    (0.55, rgb("#0A1B35")),
-    (0.80, rgb("#221A52")),
-    (1.00, rgb("#4C238C")),
+    (0.00, rgb("#0A6878")),
+    (0.30, rgb("#0A3754")),
+    (0.55, rgb("#081A35")),
+    (0.80, rgb("#251A5C")),
+    (1.00, rgb("#55259B")),
 ])
-# add two soft lights so the tile is not a flat gradient
-bg += (radial_glow(0.15, 0.10, 0.62, 2.2) * 0.55)[..., None] * (rgb("#38D6F2") - bg) * 0.55
-bg += (radial_glow(0.90, 0.93, 0.68, 2.0) * 0.62)[..., None] * (rgb("#A855F7") - bg) * 0.42
-# quiet dark pool behind the glyph gives contrast at every size
-pool = radial_glow(0.5, 0.5, 0.40, 1.5)
-bg = bg * (1 - 0.34 * pool[..., None]) + rgb("#040B17") * (0.34 * pool[..., None])
+bg += (radial_glow(0.14, 0.09, 0.60, 2.2) * 0.55)[..., None] * (rgb("#35D7EF") - bg) * 0.52
+bg += (radial_glow(0.91, 0.94, 0.66, 2.0) * 0.62)[..., None] * (rgb("#B05CFF") - bg) * 0.42
+# dark pool for contrast behind the mark
+pool = radial_glow(0.5, 0.49, 0.38, 1.6)
+bg = bg * (1 - 0.36 * pool[..., None]) + rgb("#030A17") * (0.36 * pool[..., None])
 canvas = composite_color_alpha(canvas, bg, tile)
 
-# luminous rim
+# luminous rounded rim
 rim_outer = Image.new("L", (S, S), 0)
 ImageDraw.Draw(rim_outer).rounded_rectangle(
     (margin * S, margin * S, (1 - margin) * S, (1 - margin) * S), radius=radius * S, fill=255
 )
 rim_inner = Image.new("L", (S, S), 0)
-inset = 0.0125
+inset = 0.012
 ImageDraw.Draw(rim_inner).rounded_rectangle(
     ((margin + inset) * S, (margin + inset) * S, (1 - margin - inset) * S, (1 - margin - inset) * S),
     radius=(radius - inset) * S,
     fill=255,
 )
-rim = (np.asarray(rim_outer, np.float32) - np.asarray(rim_inner, np.float32)) / 255.0
-rim = np.clip(rim, 0, 1) * tile
-tr = np.clip((X + Y) * 0.5, 0, 1)
-rim_color = stops(tr, [(0.0, rgb("#B8F5FF")), (0.45, rgb("#60D9F7")), (1.0, rgb("#C4A8FF"))])
-rim_strength = (0.72 - 0.36 * t)
-canvas = composite_color_alpha(canvas, rim_color, rim * rim_strength)
-
-# central inset disc (dark glass)
-cx, cy = 0.5, 0.5
-ring_outer_r = 0.310
-ring_inner_r = 0.238
-disc = np.asarray(ellipse_mask(cx, cy, ring_inner_r * 1.015), np.float32) / 255.0 * tile
-disc_r = np.clip(np.sqrt((X - 0.5) ** 2 + (Y - 0.5) ** 2) / ring_inner_r, 0, 1)
-disc_color = stops(disc_r, [(0.0, rgb("#123A55")), (0.55, rgb("#081A2D")), (1.0, rgb("#040B17"))])
-canvas = composite_color_alpha(canvas, disc_color, disc * 0.97)
-
-# ring glow
-ring_hi = Image.new("L", (S, S), 0)
-d = ImageDraw.Draw(ring_hi)
-d.ellipse(((cx - ring_outer_r) * S, (cy - ring_outer_r) * S, (cx + ring_outer_r) * S, (cy + ring_outer_r) * S), fill=255)
-d.ellipse(((cx - ring_inner_r) * S, (cy - ring_inner_r) * S, (cx + ring_inner_r) * S, (cy + ring_inner_r) * S), fill=0)
-ring = np.asarray(ring_hi, dtype=np.float32) / 255.0
-ring_glow = np.asarray(ring_hi.filter(ImageFilter.GaussianBlur(0.024 * S)), dtype=np.float32) / 255.0
-ring_color = stops(np.clip(0.55 * (X - 0.18) + 0.45 * (Y - 0.18), 0, 1), [
-    (0.00, rgb("#8CF4FF")),
-    (0.35, rgb("#2DD4F5")),
-    (0.68, rgb("#5CA8FF")),
-    (1.00, rgb("#A78BFA")),
+rim = np.clip((np.asarray(rim_outer, np.float32) - np.asarray(rim_inner, np.float32)) / 255.0, 0, 1) * tile
+rim_color = stops(np.clip((X + Y) * 0.5, 0, 1), [
+    (0.0, rgb("#B8F5FF")), (0.45, rgb("#5ED6FA")), (1.0, rgb("#CBA8FF")),
 ])
-canvas = composite_color_alpha(canvas, ring_color, ring_glow * 0.46 * tile)
-canvas = composite_color_alpha(canvas, ring_color, ring * tile)
+canvas = composite_color_alpha(canvas, rim_color, rim * (0.72 - 0.34 * t))
 
-# keyhole glyph (solid bright silhouette; no hairline details that blur at 16-24 px)
+# ------------------------------------------------------------------ coffer glow + aura
+coffer_mask = heart_mask()
+coffer = np.asarray(coffer_mask, dtype=np.float32) / 255.0
+glow = np.asarray(coffer_mask.filter(ImageFilter.GaussianBlur(0.034 * S)), dtype=np.float32) / 255.0
+glow_color = stops(np.clip(0.55 * (X - 0.16) + 0.45 * (Y - 0.16), 0, 1), [
+    (0.0, rgb("#57EBFF")), (0.55, rgb("#5D9DFF")), (1.0, rgb("#B68CFF")),
+])
+canvas = composite_color_alpha(canvas, glow_color, glow * 0.58 * tile)
+canvas = composite_color_alpha(canvas, rgb("#4CE5FF"), radial_glow(0.5, 0.48, 0.36, 2.3) * 0.16 * tile)
+
+# ------------------------------------------------------------------ lid
+lid = Image.new("L", (S, S), 0)
+ld = ImageDraw.Draw(lid)
+ld.rounded_rectangle((0.218 * S, 0.252 * S, 0.782 * S, 0.565 * S), radius=0.128 * S, fill=255)
+ld.rectangle((0.218 * S, 0.40 * S, 0.782 * S, 0.502 * S), fill=255)
+lid_a = np.asarray(lid, dtype=np.float32) / 255.0
+
+lid_t = np.clip(0.55 * (X - 0.22) / 0.56 + 0.55 * (Y - 0.25) / 0.26, 0.0, 1.0)
+lid_color = stops(lid_t, [
+    (0.00, rgb("#F0FEFF")),
+    (0.16, rgb("#9DF4FF")),
+    (0.46, rgb("#31D9F7")),
+    (0.74, rgb("#4FA7FF")),
+    (1.00, rgb("#9B7CFF")),
+])
+# glossy highlight on the top curve
+sheen = np.exp(-(((X - 0.44) / 0.24) ** 2 + ((Y - 0.305) / 0.036) ** 2))
+canvas = composite_color_alpha(canvas, lid_color, lid_a * tile)
+canvas = composite_color_alpha(canvas, rgb("#FFFFFF"), lid_a * sheen * 0.34 * tile)
+
+# tiny counter-light along the lid's flat lower edge gives it a crafted bevel
+edge = np.clip(1.0 - np.abs(Y - 0.496) / 0.011, 0, 1) * np.clip(1.0 - np.abs(X - 0.5) / 0.275, 0, 1)
+canvas = composite_color_alpha(canvas, rgb("#D7FBFF"), lid_a * edge * 0.34 * tile)
+
+# ------------------------------------------------------------------ body
+body = Image.new("L", (S, S), 0)
+ImageDraw.Draw(body).rounded_rectangle(
+    (0.262 * S, 0.528 * S, 0.738 * S, 0.748 * S), radius=0.055 * S, fill=255
+)
+body_a = np.asarray(body, dtype=np.float32) / 255.0
+body_t = np.clip(0.62 * (X - 0.26) / 0.48 + 0.40 * (Y - 0.52) / 0.23, 0.0, 1.0)
+body_color = stops(body_t, [
+    (0.00, rgb("#25C5F1")),
+    (0.32, rgb("#239AF2")),
+    (0.68, rgb("#5B7BF9")),
+    (1.00, rgb("#9671FB")),
+])
+canvas = composite_color_alpha(canvas, body_color, body_a * tile)
+# vertical glass shading: brighter centre, deeper sides
+side_shade = np.clip(1.0 - np.abs(X - 0.5) / 0.25, 0, 1) ** 0.7
+canvas = composite_color_alpha(canvas, rgb("#07142C"), body_a * (1.0 - side_shade) * 0.18 * tile)
+# narrow highlight at top of body
+body_edge = np.clip(1.0 - np.abs(Y - 0.542) / 0.010, 0, 1) * np.clip(1.0 - np.abs(X - 0.5) / 0.228, 0, 1)
+canvas = composite_color_alpha(canvas, rgb("#D4FAFF"), body_a * body_edge * 0.55 * tile)
+
+# ------------------------------------------------------------------ keyhole cutout (on body)
 key = Image.new("L", (S, S), 0)
 kd = ImageDraw.Draw(key)
-hx, hy, hr = 0.5, 0.445, 0.066
+hx, hy, hr = 0.5, 0.605, 0.052
 kd.ellipse(((hx - hr) * S, (hy - hr) * S, (hx + hr) * S, (hy + hr) * S), fill=255)
-# classic keyhole silhouette: narrow neck flaring to a wide, softly rounded foot
 stem = [
-    (0.5 - 0.030, 0.472),
-    (0.5 + 0.030, 0.472),
-    (0.5 + 0.079, 0.627),
-    (0.5 + 0.071, 0.657),
-    (0.5 - 0.071, 0.657),
-    (0.5 - 0.079, 0.627),
+    (0.5 - 0.025, 0.620),
+    (0.5 + 0.025, 0.620),
+    (0.5 + 0.050, 0.693),
+    (0.5 + 0.043, 0.708),
+    (0.5 - 0.043, 0.708),
+    (0.5 - 0.050, 0.693),
 ]
 kd.polygon([(x * S, y * S) for x, y in stem], fill=255)
-kd.rounded_rectangle(
-    ((0.5 - 0.079) * S, 0.560 * S, (0.5 + 0.079) * S, 0.667 * S), radius=0.036 * S, fill=255
-)
 key_a = np.asarray(key, dtype=np.float32) / 255.0
-key_glow = np.asarray(key.filter(ImageFilter.GaussianBlur(0.022 * S)), dtype=np.float32) / 255.0
-canvas = composite_color_alpha(canvas, rgb("#31DFFF"), key_glow * 0.40 * tile)
-key_color = stops(np.clip((Y - 0.36) / 0.31, 0, 1), [
-    (0.00, rgb("#FFFFFF")),
-    (0.45, rgb("#D7FAFF")),
-    (1.00, rgb("#76EBFF")),
-])
-canvas = composite_color_alpha(canvas, key_color, key_a * tile)
+# inner shadow / darkening around the keyhole
+key_soft = np.asarray(key.filter(ImageFilter.GaussianBlur(0.012 * S)), dtype=np.float32) / 255.0
+canvas = composite_color_alpha(canvas, rgb("#041021"), key_soft * 0.32 * body_a * tile)
+canvas = composite_color_alpha(canvas, rgb("#040D1C"), key_a * body_a * tile)
+# faint rim light at the lower-right of the keyhole
+key_hi = np.asarray(key.filter(ImageFilter.GaussianBlur(0.006 * S)), dtype=np.float32) / 255.0 - key_a
+canvas = composite_color_alpha(canvas, rgb("#8DEBFF"), np.clip(key_hi, 0, 1) * 0.38 * body_a * tile)
 
-# Two orbit beads on the ring: cyan upper-right, violet lower-left (echoes the dual-key idea).
-ring_mid = (ring_outer_r + ring_inner_r) / 2
-for angle_deg, tint in [(-42.0, rgb("#B9F8FF")), (138.0, rgb("#D8C5FF"))]:
-    a = np.deg2rad(angle_deg)
-    bx, by = 0.5 + ring_mid * np.cos(a), 0.5 + ring_mid * np.sin(a)
-    halo = radial_glow(bx, by, 0.064, 2.4)
-    canvas = composite_color_alpha(canvas, tint, halo * 0.42 * tile)
-    socket = np.asarray(ellipse_mask(bx, by, 0.043), np.float32) / 255.0
-    canvas = composite_color_alpha(canvas, rgb("#071728"), socket * 0.96 * tile)
-    bead = np.asarray(ellipse_mask(bx, by, 0.031), np.float32) / 255.0
-    canvas = composite_color_alpha(canvas, tint, bead * tile)
+# ------------------------------------------------------------------ small jewel rivets on the body
+for jx, tint in [(0.315, rgb("#B8F7FF")), (0.685, rgb("#E0D1FF"))]:
+    jy, jr, jg = 0.602, 0.015, 0.030
+    halo = radial_glow(jx, jy, jg, 2.4)
+    canvas = composite_color_alpha(canvas, tint, halo * 0.42 * body_a * tile)
+    m = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(m).ellipse(((jx - jr) * S, (jy - jr) * S, (jx + jr) * S, (jy + jr) * S), fill=255)
+    ja = np.asarray(m, dtype=np.float32) / 255.0
+    canvas = composite_color_alpha(canvas, tint, ja * body_a * tile)
 
-# final outer anti-alias clip: never leak glow outside rounded tile
-canvas.putalpha(Image.fromarray((np.asarray(canvas, np.float32)[..., 3] * tile).clip(0, 255).astype(np.uint8), "L"))
+# clip glow to the rounded tile (no leakage outside the transparent corners)
+alpha = np.asarray(canvas, dtype=np.float32)[..., 3] * tile
+canvas.putalpha(Image.fromarray(np.clip(alpha, 0, 255).astype(np.uint8), "L"))
 
 # ------------------------------------------------------------------ export
 ASSETS.mkdir(parents=True, exist_ok=True)
 WWWROOT_ASSETS.mkdir(parents=True, exist_ok=True)
 
 master = canvas.resize((1024, 1024), Image.Resampling.LANCZOS)
-master.save(ASSETS / "zero-vault-1024.png", optimize=True)
+master.save(ASSETS / "keycoffer-1024.png", optimize=True)
 ico_sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
+# Build each ICO frame directly from the 2048 master for crisp downsampling.
 canvas.resize((256, 256), Image.Resampling.LANCZOS).save(
-    ASSETS / "zero-vault.ico", format="ICO", sizes=[(s, s) for s in ico_sizes], bitmap_format="bmp"
+    ASSETS / "keycoffer.ico", format="ICO", sizes=[(s, s) for s in ico_sizes], bitmap_format="bmp"
 )
 canvas.resize((512, 512), Image.Resampling.LANCZOS).save(WWWROOT_ASSETS / "icon.png", optimize=True)
-print("wrote:", ASSETS / "zero-vault.ico", ASSETS / "zero-vault-1024.png", WWWROOT_ASSETS / "icon.png")
+print("wrote:", ASSETS / "keycoffer.ico", ASSETS / "keycoffer-1024.png", WWWROOT_ASSETS / "icon.png")

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 
-namespace ZeroVault.Core
+namespace KeyCoffer.Core
 {
     internal sealed class EntryInfo
     {

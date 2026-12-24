@@ -4,9 +4,9 @@ using System.IO;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ZeroVault.Core;
+using KeyCoffer.Core;
 
-namespace ZeroVault.Cli
+namespace KeyCoffer.Cli
 {
     internal static class Program
     {
@@ -17,25 +17,25 @@ namespace ZeroVault.Cli
         };
 
         private const string Usage =
-            "ZERO VAULT CLI v2（零号区 only）\n" +
-            "用法: zerovault <command> [options]\n" +
+            "KEYCOFFER CLI v2（托管区 only）\n" +
+            "用法: keycoffer <command> [options]\n" +
             "\n" +
             "  help | --help | -h                 显示帮助\n" +
-            "  status                             显示零号区初始化/托管密钥/条目/备份状态\n" +
-            "  list                               列出零号区条目摘要（不含密码/备注）\n" +
+            "  status                             显示托管区初始化/托管密钥/条目/备份状态\n" +
+            "  list                               列出托管区条目摘要（不含密码/备注）\n" +
             "  get <id|title> [--id <id>]         获取单个条目完整信息（含密码）\n" +
             "  add [--json]                       从标准输入 JSON 新增条目\n" +
             "  update <id> [--json]               从标准输入 JSON 更新条目（仅提供的字段）\n" +
             "  delete <id> --yes                  删除条目（必须显式 --yes）\n" +
-            "  backup                             手动备份零号区到 backupDir/zero/\n" +
-            "  list-backups                       列出零号区备份元数据（不需要解锁）\n" +
-            "  restore <备份文件名> --yes         恢复零号区备份（必须显式 --yes，恢复前自动安全快照）\n" +
-            "  recover --code <恢复码|->         用恢复码重建 DPAPI 托管密钥并恢复零号区（- 表示从标准输入读取，避免进命令行历史）\n" +
-            "  reset-recovery                     重置零号区恢复码（输出新恢复码，请立即妥善保存）\n" +
+            "  backup                             手动备份托管区到 backupDir/zero/\n" +
+            "  list-backups                       列出托管区备份元数据（不需要解锁）\n" +
+            "  restore <备份文件名> --yes         恢复托管区备份（必须显式 --yes，恢复前自动安全快照）\n" +
+            "  recover --code <恢复码|->         用恢复码重建 DPAPI 托管密钥并恢复托管区（- 表示从标准输入读取，避免进命令行历史）\n" +
+            "  reset-recovery                     重置托管区恢复码（输出新恢复码，请立即妥善保存）\n" +
             "\n" +
-            "零号区文件: vault-zero.json + agent-key.dpapi（DPAPI CurrentUser）\n" +
+            "托管区文件: vault-zero.json + agent-key.dpapi（DPAPI CurrentUser）\n" +
             "备份目录: <backupDir>/zero/（每区保留最新 3 份；不会触碰 self 区）\n" +
-            "数据目录环境变量: ZERO_VAULT_DATA_DIR；备份目录优先级: ZERO_VAULT_BACKUP_DIR > settings.json 的 backupDir > 默认 Documents\\ZeroVault\\Backups";
+            "数据目录环境变量: KEYCOFFER_DATA_DIR；备份目录优先级: KEYCOFFER_BACKUP_DIR > settings.json 的 backupDir > 默认 Documents\\KeyCoffer\\Backups";
 
         private static VaultException Validation(string message)
         {
@@ -242,8 +242,8 @@ namespace ZeroVault.Cli
 
         private static AgentVault CreateVault()
         {
-            var backupEnv = Environment.GetEnvironmentVariable("ZERO_VAULT_BACKUP_DIR");
-            return new AgentVault(null, backupEnv, "4.0.1", 600000);
+            var backupEnv = Environment.GetEnvironmentVariable("KEYCOFFER_BACKUP_DIR");
+            return new AgentVault(null, backupEnv, "5.0.0", 600000);
         }
 
         private static JToken Dispatch(string[] args)
@@ -262,7 +262,7 @@ namespace ZeroVault.Cli
             }
             bool known = false;
             foreach (var c in Commands) if (c == command) { known = true; break; }
-            if (!known) throw Validation("未知命令，请运行 zerovault help 查看用法");
+            if (!known) throw Validation("未知命令，请运行 keycoffer help 查看用法");
 
             if (command == "status")
             {
@@ -322,7 +322,7 @@ namespace ZeroVault.Cli
                 RequireNoArgs(rest, "reset-recovery");
                 using (var vault = CreateVault()) return vault.ResetRecovery();
             }
-            throw Validation("未知命令，请运行 zerovault help 查看用法");
+            throw Validation("未知命令，请运行 keycoffer help 查看用法");
         }
 
         private static int Main(string[] args)

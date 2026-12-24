@@ -1,7 +1,7 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-Assemble the portable ZERO VAULT folder and a versioned zip from local build output.
+Assemble the portable KEYCOFFER folder and a versioned zip from local build output.
 
 .DESCRIPTION
 Run restore-dependencies.ps1, build-core.ps1 and build-host.ps1 first.
@@ -13,7 +13,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-release.ps1
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = '4.0.1',
+    [string]$Version = '5.0.0',
     [string]$OutDir = ''
 )
 
@@ -30,16 +30,16 @@ if ([string]::IsNullOrWhiteSpace($OutDir)) {
 $BuildCore = Join-Path $Root 'build'
 $BuildHost = Join-Path $Root 'build\host'
 $Required = @(
-    (Join-Path $BuildHost 'ZeroVault.exe'),
-    (Join-Path $BuildHost 'ZeroVault.Core.dll'),
+    (Join-Path $BuildHost 'KeyCoffer.exe'),
+    (Join-Path $BuildHost 'KeyCoffer.Core.dll'),
     (Join-Path $BuildHost 'Newtonsoft.Json.dll'),
     (Join-Path $BuildHost 'WebView2Loader.dll'),
     (Join-Path $BuildHost 'Microsoft.Web.WebView2.Core.dll'),
     (Join-Path $BuildHost 'Microsoft.Web.WebView2.WinForms.dll'),
     (Join-Path $BuildHost 'libsodium.dll'),
     (Join-Path $BuildHost 'wwwroot\index.html'),
-    (Join-Path $BuildCore 'zvcli.exe'),
-    (Join-Path $BuildCore 'ZeroVault.Core.dll'),
+    (Join-Path $BuildCore 'kccli.exe'),
+    (Join-Path $BuildCore 'KeyCoffer.Core.dll'),
     (Join-Path $BuildCore 'Newtonsoft.Json.dll'),
     (Join-Path $BuildCore 'libsodium.dll')
 )
@@ -50,7 +50,7 @@ foreach ($f in $Required) {
 }
 
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
-$AppOut = Join-Path $OutDir 'ZeroVault'
+$AppOut = Join-Path $OutDir 'KeyCoffer'
 if (Test-Path -LiteralPath $AppOut) {
     Remove-Item -LiteralPath $AppOut -Recurse -Force
 }
@@ -64,11 +64,11 @@ Get-ChildItem -LiteralPath $BuildHost -Force | ForEach-Object {
 # Bundled zero-zone CLI. It deliberately ships only the files it needs.
 $CliDir = Join-Path $AppOut 'cli'
 New-Item -ItemType Directory -Force -Path $CliDir | Out-Null
-foreach ($name in @('zvcli.exe', 'ZeroVault.Core.dll', 'Newtonsoft.Json.dll', 'libsodium.dll')) {
+foreach ($name in @('kccli.exe', 'KeyCoffer.Core.dll', 'Newtonsoft.Json.dll', 'libsodium.dll')) {
     Copy-Item -LiteralPath (Join-Path $BuildCore $name) -Destination (Join-Path $CliDir $name) -Force
 }
-$launcher = "@echo off`r`n`"%~dp0zvcli.exe`" %*`r`nexit /b %ERRORLEVEL%`r`n"
-[System.IO.File]::WriteAllText((Join-Path $CliDir 'zerovault.cmd'), $launcher, [System.Text.Encoding]::ASCII)
+$launcher = "@echo off`r`n`"%~dp0kccli.exe`" %*`r`nexit /b %ERRORLEVEL%`r`n"
+[System.IO.File]::WriteAllText((Join-Path $CliDir 'keycoffer.cmd'), $launcher, [System.Text.Encoding]::ASCII)
 
 # Licenses and portable quick-start.
 $LicenseOut = Join-Path $AppOut 'licenses'
@@ -81,7 +81,7 @@ if (Test-Path -LiteralPath (Join-Path $Root 'README.md')) {
     Copy-Item -LiteralPath (Join-Path $Root 'README.md') -Destination (Join-Path $AppOut 'README.txt') -Force
 }
 
-$ZipName = "ZeroVault-v$Version-win-x64.zip"
+$ZipName = "KeyCoffer-v$Version-win-x64.zip"
 $ZipPath = Join-Path $OutDir $ZipName
 if (Test-Path -LiteralPath $ZipPath) {
     Remove-Item -LiteralPath $ZipPath -Force

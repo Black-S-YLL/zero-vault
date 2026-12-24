@@ -4,9 +4,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
-using ZeroVault.Core;
+using KeyCoffer.Core;
 
-namespace ZeroVault.App
+namespace KeyCoffer.App
 {
     internal static class Program
     {
@@ -18,8 +18,8 @@ namespace ZeroVault.App
                 byte[] hash = sha1.ComputeHash(Encoding.UTF8.GetBytes(normalized));
                 var sb = new StringBuilder();
                 for (int i = 0; i < 8; i++) sb.Append(hash[i].ToString("x2"));
-                // Local\ 命名空间：同一登录会话内按数据目录隔离（不同 ZERO_VAULT_DATA_DIR 互不影响）。
-                return "Local\\ZeroVault.Slim." + sb.ToString();
+                // Local\ 命名空间：同一登录会话内按数据目录隔离（不同 KEYCOFFER_DATA_DIR 互不影响）。
+                return "Local\\KeyCoffer.Slim." + sb.ToString();
             }
         }
 
@@ -28,7 +28,7 @@ namespace ZeroVault.App
             HostLog.Write("startup-failure code=" + logCode + (ex != null ? " type=" + ex.GetType().Name : ""));
             if (!config.HideWindow)
             {
-                try { MessageBox.Show(message, "ZERO VAULT 无法启动", MessageBoxButtons.OK, MessageBoxIcon.Error); } catch { }
+                try { MessageBox.Show(message, "KEYCOFFER 无法启动", MessageBoxButtons.OK, MessageBoxIcon.Error); } catch { }
             }
         }
 
@@ -93,7 +93,7 @@ namespace ZeroVault.App
                 }
                 catch (Exception ex)
                 {
-                    Fail(config, "无法创建 ZERO VAULT 数据目录，请检查路径与权限。", "DATA_DIR_CREATE_FAILED", ex);
+                    Fail(config, "无法创建 KEYCOFFER 数据目录，请检查路径与权限。", "DATA_DIR_CREATE_FAILED", ex);
                     return 1;
                 }
 
@@ -135,7 +135,7 @@ namespace ZeroVault.App
             }
             catch (Exception ex)
             {
-                Fail(config, "ZERO VAULT 启动失败（" + ex.GetType().Name + "）。请查看日志或重新安装。", "HOST_FATAL", ex);
+                Fail(config, "KEYCOFFER 启动失败（" + ex.GetType().Name + "）。请查看日志或重新安装。", "HOST_FATAL", ex);
                 return 1;
             }
             finally

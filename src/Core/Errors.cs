@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace ZeroVault.Core
+namespace KeyCoffer.Core
 {
     /// <summary>统一对外错误（与 Node v3 src/core/errors.js 的错误码/默认文案保持一致）。</summary>
     public sealed class VaultException : Exception
@@ -22,7 +22,7 @@ namespace ZeroVault.Core
             { "BACKUP_NOT_FOUND", "未找到该备份文件" },
             { "BACKUP_FAILED", "备份失败，请检查备份目录" },
             { "RESTORE_FAILED", "恢复备份失败，当前数据未改动" },
-            { "AGENT_KEY_UNAVAILABLE", "零号区托管密钥不可用，请让零号使用恢复码恢复" },
+            { "AGENT_KEY_UNAVAILABLE", "托管区密钥不可用，请使用「托管区」恢复码恢复" },
             { "INVALID_RECOVERY_CODE", "恢复码不正确或数据已损坏" },
             { "DPAPI_FAILED", "Windows 密钥保护失败" },
             { "ZONE_UNAVAILABLE", "该区域当前不可用" },

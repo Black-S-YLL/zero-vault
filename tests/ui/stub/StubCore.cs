@@ -1,4 +1,4 @@
-// ZERO VAULT - UI 测试专用 Core 桩（仅用于在真 Core 未就绪/需要可控对话框延时时验证 Host）。
+// KEYCOFFER - UI 测试专用 Core 桩（仅用于在真 Core 未就绪/需要可控对话框延时时验证 Host）。
 // 只实现 BRIDGE-CONTRACT 的 public VaultService 表面，数据为内存态、不加密、不落盘；绝不用于发布。
 #if STUB_CORE
 using System;
@@ -7,7 +7,7 @@ using System.IO;
 using System.Threading;
 using Newtonsoft.Json.Linq;
 
-namespace ZeroVault.Core
+namespace KeyCoffer.Core
 {
     public sealed class VaultService : IDisposable
     {
@@ -39,9 +39,9 @@ namespace ZeroVault.Core
         {
             _dataDir = dataDir;
             _backupDir = string.IsNullOrWhiteSpace(backupDirEnv)
-                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ZeroVault", "Backups")
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "KeyCoffer", "Backups")
                 : backupDirEnv;
-            _version = string.IsNullOrEmpty(version) ? "4.0.1" : version;
+            _version = string.IsNullOrEmpty(version) ? "5.0.0" : version;
             _autoLockMs = (!double.IsNaN(autoLockMs) && !double.IsInfinity(autoLockMs) && autoLockMs > 0) ? autoLockMs : 600000d;
             _autoLockMinutes = Math.Max(1, (int)Math.Round(_autoLockMs / 60000d, MidpointRounding.AwayFromZero));
             _idleTimer = new Timer(OnIdle, null, Timeout.Infinite, Timeout.Infinite);
@@ -142,7 +142,7 @@ namespace ZeroVault.Core
             o["initialized"] = _initialized;
             o["locked"] = _initialized ? !_unlocked : true;
             o["backupDir"] = _backupDir;
-            o["defaultBackupDir"] = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ZeroVault", "Backups");
+            o["defaultBackupDir"] = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "KeyCoffer", "Backups");
             o["isDefaultBackupDir"] = false;
             o["retention"] = 3;
             o["autoLockMinutes"] = _autoLockMinutes;
@@ -384,7 +384,7 @@ namespace ZeroVault.Core
                 case "vault:resetBackupDir":
                 {
                     if (!_unlocked) return Err("NOT_INITIALIZED", "密钥库已锁定，请先解锁。");
-                    _backupDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ZeroVault", "Backups");
+                    _backupDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "KeyCoffer", "Backups");
                     var b = new JObject(); b["backupDir"] = _backupDir; b["isDefault"] = true; return Ok(b);
                 }
                 case "vault:restoreBackup":

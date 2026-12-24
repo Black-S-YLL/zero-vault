@@ -12,12 +12,12 @@ using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Win32;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ZeroVault.Core;
+using KeyCoffer.Core;
 
-namespace ZeroVault.App
+namespace KeyCoffer.App
 {
     /// <summary>
-    /// ZERO VAULT slim 原生命名宿主窗体：无边框 WinForms + WebView2，桥接 window.vaultAPI。
+    /// KEYCOFFER slim 原生命名宿主窗体：无边框 WinForms + WebView2，桥接 window.vaultAPI。
     ///
     /// 桥协议（与 wwwroot/bridge.js 严格对应）：
     ///   页面 -> 宿主：JSON 字符串 {"v":1,"id":"...","method":"vault:xxx|window:xxx","payload":{...}}
@@ -30,8 +30,8 @@ namespace ZeroVault.App
     internal sealed class HostForm : Form
     {
         /* ------------------------------ constants ------------------------------ */
-        private const string VirtualHost = "zerovault.local";
-        private const string IndexUrl = "https://zerovault.local/index.html";
+        private const string VirtualHost = "keycoffer.local";
+        private const string IndexUrl = "https://keycoffer.local/index.html";
         private const int MaxMessageChars = 2 * 1024 * 1024;
         private const int BaseWidth = 1240;
         private const int BaseHeight = 800;
@@ -66,7 +66,7 @@ namespace ZeroVault.App
         private const int SM_CYICON = 12;
         private const int SM_CXSMICON = 49;
         private const int SM_CYSMICON = 50;
-        private const string AppIconResourceName = "ZeroVault.App.app.ico";
+        private const string AppIconResourceName = "KeyCoffer.App.app.ico";
 
         /* ------------------------------ native ------------------------------ */
         [StructLayout(LayoutKind.Sequential)]
@@ -217,7 +217,7 @@ namespace ZeroVault.App
 
             AutoScaleMode = AutoScaleMode.None;
             FormBorderStyle = FormBorderStyle.None;
-            Text = "ZERO VAULT · 零号密钥库";
+            Text = "KEYCOFFER · 钥匣";
             BackColor = Color.FromArgb(5, 7, 13);
             MaximizeBox = true;
             MinimizeBox = true;
@@ -440,7 +440,7 @@ namespace ZeroVault.App
         {
             string candidate = Path.Combine(AppContext.BaseDirectory, "wwwroot");
             if (File.Exists(Path.Combine(candidate, "index.html"))) return candidate;
-            // 开发期回退：<slim>/build/app/ZeroVault.exe -> <slim>/wwwroot
+            // 开发期回退：<slim>/build/app/KeyCoffer.exe -> <slim>/wwwroot
             string devCandidate = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "wwwroot"));
             if (File.Exists(Path.Combine(devCandidate, "index.html"))) return devCandidate;
             return candidate;
@@ -452,7 +452,7 @@ namespace ZeroVault.App
             HostLog.Write("startup-failure code=" + logCode);
             if (!_config.HideWindow)
             {
-                try { MessageBox.Show(this, userMessage, "ZERO VAULT 无法启动", MessageBoxButtons.OK, MessageBoxIcon.Error); } catch { }
+                try { MessageBox.Show(this, userMessage, "KEYCOFFER 无法启动", MessageBoxButtons.OK, MessageBoxIcon.Error); } catch { }
             }
             try { BeginInvoke(new Action(Close)); } catch { }
         }
@@ -468,12 +468,12 @@ namespace ZeroVault.App
                 }
                 catch (WebView2RuntimeNotFoundException)
                 {
-                    ReportStartupFailure("未检测到 Microsoft Edge WebView2 Runtime。\r\n\r\n请先安装 WebView2 Runtime（Evergreen 或 Fixed Version），然后重新启动 ZERO VAULT。", "WEBVIEW2_RUNTIME_MISSING");
+                    ReportStartupFailure("未检测到 Microsoft Edge WebView2 Runtime。\r\n\r\n请先安装 WebView2 Runtime（Evergreen 或 Fixed Version），然后重新启动 KEYCOFFER。", "WEBVIEW2_RUNTIME_MISSING");
                     return;
                 }
                 if (string.IsNullOrEmpty(runtimeVersion))
                 {
-                    ReportStartupFailure("未检测到可用的 Microsoft Edge WebView2 Runtime。请安装后重新启动 ZERO VAULT。", "WEBVIEW2_RUNTIME_MISSING");
+                    ReportStartupFailure("未检测到可用的 Microsoft Edge WebView2 Runtime。请安装后重新启动 KEYCOFFER。", "WEBVIEW2_RUNTIME_MISSING");
                     return;
                 }
                 HostLog.Write("webview2-runtime version=" + runtimeVersion);
@@ -481,7 +481,7 @@ namespace ZeroVault.App
                 _wwwRoot = ResolveWwwRoot();
                 if (!File.Exists(Path.Combine(_wwwRoot, "index.html")))
                 {
-                    ReportStartupFailure("应用资源缺失：找不到 wwwroot\\index.html。请重新安装完整的 ZERO VAULT。", "WWWROOT_MISSING");
+                    ReportStartupFailure("应用资源缺失：找不到 wwwroot\\index.html。请重新安装完整的 KEYCOFFER。", "WWWROOT_MISSING");
                     return;
                 }
 
@@ -517,7 +517,7 @@ namespace ZeroVault.App
             }
             catch (WebView2RuntimeNotFoundException)
             {
-                ReportStartupFailure("未检测到 Microsoft Edge WebView2 Runtime。请先安装 WebView2 Runtime，然后重新启动 ZERO VAULT。", "WEBVIEW2_RUNTIME_MISSING");
+                ReportStartupFailure("未检测到 Microsoft Edge WebView2 Runtime。请先安装 WebView2 Runtime，然后重新启动 KEYCOFFER。", "WEBVIEW2_RUNTIME_MISSING");
             }
             catch (Exception ex)
             {
@@ -700,7 +700,7 @@ namespace ZeroVault.App
                 {
                     try
                     {
-                        MessageBox.Show(this, "WebView2 渲染进程已退出（错误码 " + e.ProcessFailedKind + "），应用将关闭。", "ZERO VAULT", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(this, "WebView2 渲染进程已退出（错误码 " + e.ProcessFailedKind + "），应用将关闭。", "KEYCOFFER", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
                     catch { }
                     try { Close(); } catch { }
@@ -1353,9 +1353,9 @@ namespace ZeroVault.App
 #if STUB_CORE
                     // 仅 stub 测试构建存在：用可控延时模拟“用户在系统对话框里停留”，返回取消或指定路径。
                     int waitMs = 0;
-                    int.TryParse(Environment.GetEnvironmentVariable("ZERO_VAULT_TEST_DIALOG_MS"), out waitMs);
+                    int.TryParse(Environment.GetEnvironmentVariable("KEYCOFFER_TEST_DIALOG_MS"), out waitMs);
                     if (waitMs > 0) Thread.Sleep(Math.Min(waitMs, 120000));
-                    string testPath = Environment.GetEnvironmentVariable("ZERO_VAULT_TEST_DIALOG_PATH");
+                    string testPath = Environment.GetEnvironmentVariable("KEYCOFFER_TEST_DIALOG_PATH");
                     if (!string.IsNullOrEmpty(testPath))
                     {
                         canceled = false;
@@ -1380,7 +1380,7 @@ namespace ZeroVault.App
             });
             thread.SetApartmentState(ApartmentState.STA);
             thread.IsBackground = true;
-            thread.Name = "ZeroVault-FolderDialog";
+            thread.Name = "KeyCoffer-FolderDialog";
             thread.Start();
         }
 

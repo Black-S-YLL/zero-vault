@@ -2,14 +2,14 @@ using System;
 using System.Globalization;
 using System.IO;
 
-namespace ZeroVault.App
+namespace KeyCoffer.App
 {
     /// <summary>
     /// 宿主启动配置。全部来自环境变量，默认值对齐 Electron 版 src/main.js。
     /// </summary>
     internal sealed class HostConfig
     {
-        public const string Version = "4.0.1";
+        public const string Version = "5.0.0";
         public const double DefaultAutoLockMs = 600000d;
 
         public string DataDir;
@@ -33,16 +33,16 @@ namespace ZeroVault.App
             string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
             var cfg = new HostConfig();
 
-            string dataDir = Env("ZERO_VAULT_DATA_DIR");
+            string dataDir = Env("KEYCOFFER_DATA_DIR");
             cfg.DataDir = string.IsNullOrEmpty(dataDir)
-                ? Path.Combine(appData, "ZeroVault")
+                ? Path.Combine(appData, "KeyCoffer")
                 : Path.GetFullPath(dataDir);
 
-            string backupDir = Env("ZERO_VAULT_BACKUP_DIR");
+            string backupDir = Env("KEYCOFFER_BACKUP_DIR");
             cfg.BackupDirEnv = string.IsNullOrEmpty(backupDir) ? null : Path.GetFullPath(backupDir);
 
             cfg.AutoLockMs = DefaultAutoLockMs;
-            string rawLock = Env("ZERO_VAULT_AUTO_LOCK_MS");
+            string rawLock = Env("KEYCOFFER_AUTO_LOCK_MS");
             if (!string.IsNullOrEmpty(rawLock))
             {
                 double parsed;
@@ -53,16 +53,16 @@ namespace ZeroVault.App
                 }
             }
 
-            cfg.HideWindow = Env("ZERO_VAULT_HIDE_WINDOW") == "1";
+            cfg.HideWindow = Env("KEYCOFFER_HIDE_WINDOW") == "1";
 
             // WebView2 用户数据只能落在 LocalAppData（或显式覆盖目录），绝不写程序目录。
-            string webviewDir = Env("ZERO_VAULT_WEBVIEW_DIR");
+            string webviewDir = Env("KEYCOFFER_WEBVIEW_DIR");
             cfg.WebViewDir = string.IsNullOrEmpty(webviewDir)
-                ? Path.Combine(localAppData, "ZeroVault", "WebView2")
+                ? Path.Combine(localAppData, "KeyCoffer", "WebView2")
                 : Path.GetFullPath(webviewDir);
 
             cfg.DebugPort = 0;
-            string rawPort = Env("ZERO_VAULT_DEBUG_PORT");
+            string rawPort = Env("KEYCOFFER_DEBUG_PORT");
             int port;
             if (!string.IsNullOrEmpty(rawPort) && int.TryParse(rawPort, NumberStyles.Integer, CultureInfo.InvariantCulture, out port)
                 && port >= 1 && port <= 65535)
@@ -70,11 +70,11 @@ namespace ZeroVault.App
                 cfg.DebugPort = port;
             }
 
-            cfg.DevTools = Env("ZERO_VAULT_DEVTOOLS") == "1";
+            cfg.DevTools = Env("KEYCOFFER_DEVTOOLS") == "1";
 
-            string logFile = Env("ZERO_VAULT_LOG_FILE");
+            string logFile = Env("KEYCOFFER_LOG_FILE");
             cfg.LogFile = string.IsNullOrEmpty(logFile)
-                ? Path.Combine(localAppData, "ZeroVault", "logs", "host.log")
+                ? Path.Combine(localAppData, "KeyCoffer", "logs", "host.log")
                 : Path.GetFullPath(logFile);
 
             return cfg;

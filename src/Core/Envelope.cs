@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Text;
 using Newtonsoft.Json.Linq;
 
-namespace ZeroVault.Core
+namespace KeyCoffer.Core
 {
     internal static class TextUtil
     {
@@ -73,7 +73,7 @@ namespace ZeroVault.Core
 
     internal static class Envelope
     {
-        public const string VaultFormat = "zerovault.vault";
+        public const string VaultFormat = "keycoffer.vault";
         public const int VaultVersion = 2;
         public const string KdfAlgorithm = "argon2id13";
         public const int KdfOpsLimit = 3;
@@ -86,9 +86,15 @@ namespace ZeroVault.Core
         public const int RecoveryBytes = 20;
         public const string RecoveryAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
         public const int RecoveryLength = 32;
-        public const string AadPayloadPrefix = "zerovault.vault.v2:";
-        public const string AadPasswordWrapPrefix = "zerovault.keywrap.v2:";
-        public const string AadRecoveryWrapPrefix = "zerovault.recovery.v2:";
+        public const string AadPayloadPrefix = "keycoffer.vault.v2:";
+        public const string AadPasswordWrapPrefix = "keycoffer.keywrap.v2:";
+        public const string AadRecoveryWrapPrefix = "keycoffer.recovery.v2:";
+        // Previous release's persisted wire markers. Read-only compatibility so existing
+        // vaults and backups stay decryptable; all new or rewritten data uses KeyCoffer markers.
+        private const string LegacyVaultFormat = "zerovault.vault";
+        private const string LegacyAadPayloadPrefix = "zerovault.vault.v2:";
+        private const string LegacyAadPasswordWrapPrefix = "zerovault.keywrap.v2:";
+        private const string LegacyAadRecoveryWrapPrefix = "zerovault.recovery.v2:";
 
         private static readonly string[] VaultKeys = { "format", "version", "category", "updatedAt", "keyProtection", "recovery", "cipher", "ciphertext" };
         private static readonly string[] KdfKeys = { "algorithm", "opslimit", "memlimit", "salt" };
@@ -110,6 +116,24 @@ namespace ZeroVault.Core
         {
             TextUtil.NormalizeCategory(category);
             return Encoding.UTF8.GetBytes(AadRecoveryWrapPrefix + category);
+        }
+
+        private static byte[] LegacyAadPayload(string category)
+        {
+            TextUtil.NormalizeCategory(category);
+            return Encoding.UTF8.GetBytes(LegacyAadPayloadPrefix + category);
+        }
+
+        private static byte[] LegacyAadPasswordWrap(string category)
+        {
+            TextUtil.NormalizeCategory(category);
+            return Encoding.UTF8.GetBytes(LegacyAadPasswordWrapPrefix + category + ":password");
+        }
+
+        private static byte[] LegacyAadRecoveryWrap(string category)
+        {
+            TextUtil.NormalizeCategory(category);
+            return Encoding.UTF8.GetBytes(LegacyAadRecoveryWrapPrefix + category);
         }
 
         public static string ToBase64(byte[] bytes)
@@ -205,7 +229,8 @@ namespace ZeroVault.Core
             }
             if (!JsonUtil.HasExactKeys(fileToken, VaultKeys)) corrupt("顶层字段不完整或存在多余字段");
             var file = (JObject)fileToken;
-            if (JsonUtil.Str(file, "format") != VaultFormat) corrupt("format 不受支持");
+            var format = JsonUtil.Str(file, "format");
+            if (format != VaultFormat && format != LegacyVaultFormat) corrupt("format 不受支持");
             if (!JsonUtil.NumEquals(file["version"], VaultVersion)) corrupt("version 不受支持");
             var category = JsonUtil.Str(file, "category");
             if (!TextUtil.IsCategory(category)) corrupt("category 不合法");
@@ -218,7 +243,7 @@ namespace ZeroVault.Core
             {
                 if (!JsonUtil.HasExactKeys(file["keyProtection"], "type") || JsonUtil.Str((JObject)file["keyProtection"], "type") != "agent")
                 {
-                    corrupt("零号区 keyProtection 必须为 agent");
+                    corrupt("托管区 keyProtection 必须为 agent");
                 }
                 keyProtection = new JObject { ["type"] = "agent" };
             }
@@ -453,7 +478,15 @@ namespace ZeroVault.Core
             try
             {
                 kek = DeriveKeyFromPassword(password, salt);
-                return UnwrapKey(kp["wrap"], kek, AadPasswordWrap(category), "INVALID_PASSWORD", "主密码错误，请重试");
+                try
+                {
+                    return UnwrapKey(kp["wrap"], kek, AadPasswordWrap(category), "INVALID_PASSWORD", "主密码错误，请重试");
+                }
+                catch (VaultException ex)
+                {
+                    if (ex.Code != "INVALID_PASSWORD") throw;
+                    return UnwrapKey(kp["wrap"], kek, LegacyAadPasswordWrap(category), "INVALID_PASSWORD", "主密码错误，请重试");
+                }
             }
             finally
             {
@@ -503,7 +536,15 @@ namespace ZeroVault.Core
             try
             {
                 kek = DeriveKeyFromRecoveryCode(canonical, salt);
-                return UnwrapKey(rec["wrap"], kek, AadRecoveryWrap(category), "INVALID_RECOVERY_CODE", null);
+                try
+                {
+                    return UnwrapKey(rec["wrap"], kek, AadRecoveryWrap(category), "INVALID_RECOVERY_CODE", null);
+                }
+                catch (VaultException ex)
+                {
+                    if (ex.Code != "INVALID_RECOVERY_CODE") throw;
+                    return UnwrapKey(rec["wrap"], kek, LegacyAadRecoveryWrap(category), "INVALID_RECOVERY_CODE", null);
+                }
             }
             finally
             {
@@ -559,6 +600,10 @@ namespace ZeroVault.Core
             if (dek == null || dek.Length != KeyBytes) throw new VaultException("INTERNAL_ERROR", "数据密钥长度非法");
             var decoded = DecodeVaultFile(fileToken, expectedCategory, structureCode);
             var plaintext = Sodium.AeadDecrypt(decoded.Ciphertext, AadPayload(expectedCategory), decoded.Nonce, dek);
+            if (plaintext == null)
+            {
+                plaintext = Sodium.AeadDecrypt(decoded.Ciphertext, LegacyAadPayload(expectedCategory), decoded.Nonce, dek);
+            }
             if (plaintext == null)
             {
                 throw new VaultException(failureCode ?? "CORRUPTED_VAULT", failureMessage);

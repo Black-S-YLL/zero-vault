@@ -2,7 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace ZeroVault.App
+namespace KeyCoffer.App
 {
     /// <summary>
     /// 受控剪贴板。所有公开方法必须在 UI（STA）线程调用，因此天然串行；

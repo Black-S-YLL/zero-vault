@@ -7,7 +7,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
 
-namespace ZeroVault.Core
+namespace KeyCoffer.Core
 {
     internal static class NativeMethods
     {
@@ -147,10 +147,10 @@ namespace ZeroVault.Core
             {
                 Directory.CreateDirectory(dir);
                 if (!Directory.Exists(dir)) throw new IOException("not a directory");
-                probePath = Path.Combine(dir, ".zerovault-write-probe-" + Pid.ToString(CultureInfo.InvariantCulture) + "-" + TextUtil.RandomHex(8) + ".tmp");
+                probePath = Path.Combine(dir, ".keycoffer-write-probe-" + Pid.ToString(CultureInfo.InvariantCulture) + "-" + TextUtil.RandomHex(8) + ".tmp");
                 using (var fs = new FileStream(probePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
-                    var data = Encoding.UTF8.GetBytes("zerovault-write-probe");
+                    var data = Encoding.UTF8.GetBytes("keycoffer-write-probe");
                     fs.Write(data, 0, data.Length);
                     try { fs.Flush(true); } catch { }
                 }
@@ -285,14 +285,15 @@ namespace ZeroVault.Core
 
     internal static class ZoneBackups
     {
-        public const string ZoneBackupFormat = "zerovault.zone-backup";
+        public const string ZoneBackupFormat = "keycoffer.zone-backup";
+        private const string LegacyZoneBackupFormat = "zerovault.zone-backup";
         public const int ZoneBackupVersion = 2;
         public const string ZoneBackupExt = ".zvb";
         public const int DefaultRetention = 3;
         public const long MaxBackupBytes = 16L * 1024L * 1024L;
 
         private static readonly Regex NameRe = new Regex(
-            @"^zerovault-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-(\d{3})(?:-(\d+))?\.zvb$",
+            @"^(?:keycoffer|zerovault)-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-(\d{3})(?:-(\d+))?\.zvb$",
             RegexOptions.CultureInvariant);
 
         public static BackupName ParseBackupName(string fileName)
@@ -383,7 +384,8 @@ namespace ZeroVault.Core
                 throw MakeCorrupt("顶层字段不完整或存在多余字段", errorCode);
             }
             var backup = (JObject)backupToken;
-            if (JsonUtil.Str(backup, "format") != ZoneBackupFormat) throw MakeCorrupt("format 不受支持", errorCode);
+            var format = JsonUtil.Str(backup, "format");
+            if (format != ZoneBackupFormat && format != LegacyZoneBackupFormat) throw MakeCorrupt("format 不受支持", errorCode);
             if (!JsonUtil.NumEquals(backup["version"], ZoneBackupVersion)) throw MakeCorrupt("version 不受支持", errorCode);
             var category = JsonUtil.Str(backup, "category");
             if (!TextUtil.IsCategory(category)) throw MakeCorrupt("category 不合法", errorCode);
@@ -439,7 +441,7 @@ namespace ZeroVault.Core
             string filePath = "";
             for (; seq <= 1000000; seq++)
             {
-                fileName = seq == 1 ? "zerovault-" + stamp + ".zvb" : "zerovault-" + stamp + "-" + seq.ToString(CultureInfo.InvariantCulture) + ".zvb";
+                fileName = seq == 1 ? "keycoffer-" + stamp + ".zvb" : "keycoffer-" + stamp + "-" + seq.ToString(CultureInfo.InvariantCulture) + ".zvb";
                 filePath = Path.Combine(zoneDir, fileName);
                 if (!File.Exists(filePath) && !Directory.Exists(filePath)) break;
             }

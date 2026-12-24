@@ -1,14 +1,14 @@
-# ZERO VAULT - Native Host (WinForms + WebView2) build script
+# KEYCOFFER - Native Host (WinForms + WebView2) build script
 # Toolchain: Roslyn csc.exe + .NET Framework 4.8 system assemblies (same as build-core.ps1).
 # Usage (production):
 #   powershell.exe -NoProfile -ExecutionPolicy Bypass -File build-host.ps1
-#   (requires build\ZeroVault.Core.dll, produced by build-core.ps1; or pass -CoreDll <path>)
+#   (requires build\KeyCoffer.Core.dll, produced by build-core.ps1; or pass -CoreDll <path>)
 # Usage (UI-only verification against the deterministic stub core, never for release):
 #   powershell.exe -NoProfile -ExecutionPolicy Bypass -File build-host.ps1 -StubCore
 # Output:
-#   default      -> build\host\{ZeroVault.exe, ZeroVault.Core.dll, libsodium.dll, Newtonsoft.Json.dll,
+#   default      -> build\host\{KeyCoffer.exe, KeyCoffer.Core.dll, libsodium.dll, Newtonsoft.Json.dll,
 #                   Microsoft.Web.WebView2.Core.dll, Microsoft.Web.WebView2.WinForms.dll, WebView2Loader.dll, wwwroot\...}
-#   -StubCore    -> tests\ui\stub\bin\host\... (contains the stub ZeroVault.Core.dll; DO NOT SHIP)
+#   -StubCore    -> tests\ui\stub\bin\host\... (contains the stub KeyCoffer.Core.dll; DO NOT SHIP)
 param(
     [switch]$StubCore,
     [string]$CoreDll = '',
@@ -28,7 +28,7 @@ $Wv2Loader = Join-Path $Slim 'packages\nuget\microsoft.web.webview2.1.0.4402.50\
 $Fx = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319'
 $AppSrc = Join-Path $Slim 'src\App'
 $WwwRoot = Join-Path $Slim 'wwwroot'
-$AppIcon = Join-Path $Slim 'assets\zero-vault.ico'
+$AppIcon = Join-Path $Slim 'assets\keycoffer.ico'
 $StubSrc = Join-Path $Slim 'tests\ui\stub\StubCore.cs'
 $StubBin = Join-Path $Slim 'tests\ui\stub\bin'
 
@@ -42,12 +42,12 @@ if ($StubCore) {
     # UI test build: compile the stub Core into tests\ui\stub\bin and put the exe next to it.
     if (-not (Test-Path -LiteralPath $StubSrc)) { throw "Missing stub core: $StubSrc" }
     New-Item -ItemType Directory -Force -Path $StubBin | Out-Null
-    $coreOut = Join-Path $StubBin 'ZeroVault.Core.dll'
+    $coreOut = Join-Path $StubBin 'KeyCoffer.Core.dll'
     $stubArgs = @('/nologo', '/noconfig', '/nostdlib+', '/target:library', '/platform:x64', '/optimize+', '/langversion:latest', '/warn:4',
         '/define:STUB_CORE', "/out:$coreOut") +
         @("/r:$Fx\mscorlib.dll", "/r:$Fx\System.dll", "/r:$Fx\System.Core.dll", "/r:$Newtonsoft") +
         @($StubSrc)
-    Write-Host "[build-host] compiling stub ZeroVault.Core.dll"
+    Write-Host "[build-host] compiling stub KeyCoffer.Core.dll"
     & $Csc @stubArgs
     if ($LASTEXITCODE -ne 0) { throw "Stub Core compile failed (exit $LASTEXITCODE)" }
     $CoreDll = $coreOut
@@ -56,9 +56,9 @@ if ($StubCore) {
 }
 else {
     if ([string]::IsNullOrWhiteSpace($CoreDll)) {
-        $candidate = Join-Path $Slim 'build\ZeroVault.Core.dll'
+        $candidate = Join-Path $Slim 'build\KeyCoffer.Core.dll'
         if (Test-Path -LiteralPath $candidate) { $CoreDll = $candidate }
-        else { throw "ZeroVault.Core.dll not found. Run build-core.ps1 first, or pass -CoreDll <path>, or use -StubCore for UI-only tests." }
+        else { throw "KeyCoffer.Core.dll not found. Run build-core.ps1 first, or pass -CoreDll <path>, or use -StubCore for UI-only tests." }
     }
     $CoreDll = (Resolve-Path -LiteralPath $CoreDll).Path
     if ([string]::IsNullOrWhiteSpace($OutDir)) { $OutDir = Join-Path $Slim 'build\host' }
@@ -85,16 +85,16 @@ $refs = @(
 )
 $manifestArg = '/win32manifest:' + $manifest
 $iconArg = '/win32icon:' + $AppIcon
-$iconResourceArg = '/resource:' + $AppIcon + ',ZeroVault.App.app.ico'
+$iconResourceArg = '/resource:' + $AppIcon + ',KeyCoffer.App.app.ico'
 $appArgs = @('/nologo', '/noconfig', '/nostdlib+', '/target:winexe', '/platform:x64', '/optimize+', '/langversion:latest', '/warn:4',
-    $manifestArg, $iconArg, $iconResourceArg, "/out:$OutDir\ZeroVault.exe") + $refs + $appFiles
+    $manifestArg, $iconArg, $iconResourceArg, "/out:$OutDir\KeyCoffer.exe") + $refs + $appFiles
 if ($Define) { $appArgs += $Define }
-Write-Host "[build-host] compiling ZeroVault.exe ($($appFiles.Count) files, stub=$StubCore)"
+Write-Host "[build-host] compiling KeyCoffer.exe ($($appFiles.Count) files, stub=$StubCore)"
 & $Csc @appArgs
-if ($LASTEXITCODE -ne 0) { throw "ZeroVault.exe compile failed (exit $LASTEXITCODE)" }
+if ($LASTEXITCODE -ne 0) { throw "KeyCoffer.exe compile failed (exit $LASTEXITCODE)" }
 
 if (-not $NoRuntimeCopy) {
-    Copy-Item -LiteralPath $CoreDll -Destination (Join-Path $OutDir 'ZeroVault.Core.dll') -Force
+    Copy-Item -LiteralPath $CoreDll -Destination (Join-Path $OutDir 'KeyCoffer.Core.dll') -Force
     Copy-Item -LiteralPath $Newtonsoft -Destination (Join-Path $OutDir 'Newtonsoft.Json.dll') -Force
     Copy-Item -LiteralPath $Wv2Core -Destination (Join-Path $OutDir 'Microsoft.Web.WebView2.Core.dll') -Force
     Copy-Item -LiteralPath $Wv2WinForms -Destination (Join-Path $OutDir 'Microsoft.Web.WebView2.WinForms.dll') -Force

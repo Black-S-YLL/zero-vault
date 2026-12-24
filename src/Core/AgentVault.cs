@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using Newtonsoft.Json.Linq;
 
-namespace ZeroVault.Core
+namespace KeyCoffer.Core
 {
     /// <summary>
-    /// 零号区 only 会话（zvcli.exe 使用，语义等同 Node v3 的 DualVaultStore agent-only + getAgentStatus）。
+    /// 托管区 only 会话（kccli.exe 使用，语义等同 Node v3 的 DualVaultStore agent-only + getAgentStatus）。
     /// 只触碰 vault-zero.json、agent-key.dpapi 与 backupDir/zero/；绝不读取 vault-self.json、backupDir/self/ 或主密码。
     /// </summary>
     public sealed class AgentVault : IDisposable
@@ -19,7 +19,7 @@ namespace ZeroVault.Core
             Sodium.EnsureInit();
             var resolvedDataDir = ResolveDataDir(dataDir);
             var resolvedBackupDir = ResolveBackupDir(resolvedDataDir, backupDirEnv);
-            _store = new VaultStore(resolvedDataDir, resolvedBackupDir, string.IsNullOrEmpty(version) ? "4.0.1" : version,
+            _store = new VaultStore(resolvedDataDir, resolvedBackupDir, string.IsNullOrEmpty(version) ? "5.0.0" : version,
                 autoLockMs > 0 && !double.IsNaN(autoLockMs) && !double.IsInfinity(autoLockMs) ? autoLockMs : VaultStore.DefaultAutoLockMs,
                 new DpapiProtector());
         }
@@ -27,11 +27,11 @@ namespace ZeroVault.Core
         private static string ResolveDataDir(string dataDir)
         {
             if (!string.IsNullOrEmpty(dataDir) && dataDir.Trim().Length > 0) return dataDir;
-            var env = Environment.GetEnvironmentVariable("ZERO_VAULT_DATA_DIR");
+            var env = Environment.GetEnvironmentVariable("KEYCOFFER_DATA_DIR");
             if (!string.IsNullOrEmpty(env) && env.Trim().Length > 0) return env;
             var appData = Environment.GetEnvironmentVariable("APPDATA");
             if (string.IsNullOrEmpty(appData)) appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            return Path.Combine(appData, "ZeroVault");
+            return Path.Combine(appData, "KeyCoffer");
         }
 
         private static string ResolveBackupDir(string dataDir, string backupDirEnv)
@@ -42,7 +42,7 @@ namespace ZeroVault.Core
             }
             var saved = AppSettings.ReadBackupDir(dataDir);
             if (!string.IsNullOrEmpty(saved)) return PathUtil.Resolve(saved);
-            var overrideDir = Environment.GetEnvironmentVariable("ZERO_VAULT_DEFAULT_BACKUP_DIR");
+            var overrideDir = Environment.GetEnvironmentVariable("KEYCOFFER_DEFAULT_BACKUP_DIR");
             if (!string.IsNullOrEmpty(overrideDir) && overrideDir.Trim().Length > 0)
             {
                 return PathUtil.Resolve(overrideDir.Trim());
@@ -55,7 +55,7 @@ namespace ZeroVault.Core
                 if (string.IsNullOrEmpty(profile)) profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
                 docs = Path.Combine(profile, "Documents");
             }
-            return PathUtil.Resolve(Path.Combine(docs, "ZeroVault", "Backups"));
+            return PathUtil.Resolve(Path.Combine(docs, "KeyCoffer", "Backups"));
         }
 
         private void EnsureOpen()

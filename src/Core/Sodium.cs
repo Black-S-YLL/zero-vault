@@ -1,7 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace ZeroVault.Core
+namespace KeyCoffer.Core
 {
     /// <summary>
     /// 原生 libsodium 1.0.23 P/Invoke：argon2id13 (opslimit=3, memlimit=64MiB)、
